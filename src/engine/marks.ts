@@ -270,7 +270,7 @@ export async function collectMarks(
   if (marks.length > 0) {
     await page.evaluate(overlayInPage, marks.map((m) => ({ n: m.n, x: m.rect.x * vw, y: m.rect.y * vh })));
   }
-  const png = (await page.screenshot({ type: "png" })) as Buffer;
+  const png = (await page.screenshot({ type: "png", timeout: 12_000 })) as Buffer;
   await page.evaluate(removeOverlayInPage);
   return { marks, png };
 }

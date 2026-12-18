@@ -107,5 +107,6 @@ export async function goto(page: Page, url: string): Promise<void> {
 }
 
 export async function capture(page: Page): Promise<Buffer> {
-  return (await page.screenshot({ type: "png" })) as Buffer;
+  // 12s, not Playwright's 30s: a page that never settles costs one tester, not the wave.
+  return (await page.screenshot({ type: "png", timeout: 12_000 })) as Buffer;
 }

@@ -214,7 +214,13 @@ async function performAction(page: Page, a: StepAnswer["action"], marks: Mark[])
   }
 }
 
-function isBrowserCrash(err: unknown): boolean {
+/**
+ * A browser that died or stalled is nobody's confusion. A Playwright timeout
+ * (a screenshot stuck on a page that never settles) counts too: it once threw
+ * out of one visit and failed a whole run of 23 problems.
+ */
+export function isBrowserCrash(err: unknown): boolean {
+  if (err instanceof Error && err.name === "TimeoutError") return true;
   const msg = err instanceof Error ? err.message : String(err);
   return /target page, context or browser has been closed|browser has been closed|page crashed|target closed|context closed/i.test(
     msg,

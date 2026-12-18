@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { decideOutcome, whatHappened, type Expect } from "./tester";
+import { decideOutcome, isBrowserCrash, whatHappened, type Expect } from "./tester";
 
 describe("the outcome rules", () => {
   test("done is through on a clean visit", () => {
@@ -59,5 +59,19 @@ describe("what actually happened", () => {
   });
   test("nothing observable means stays here", () => {
     expect(happened(snap({}), snap({}))).toBe("stays here");
+  });
+});
+
+describe("isBrowserCrash", () => {
+  test("a Playwright timeout ends one visit, not the run", () => {
+    const timeout = new Error("page.screenshot: Timeout 30000ms exceeded.");
+    timeout.name = "TimeoutError";
+    expect(isBrowserCrash(timeout)).toBe(true);
+  });
+  test("a closed browser counts", () => {
+    expect(isBrowserCrash(new Error("Target page, context or browser has been closed"))).toBe(true);
+  });
+  test("an ordinary bug does not", () => {
+    expect(isBrowserCrash(new Error("cannot read properties of undefined"))).toBe(false);
   });
 });
