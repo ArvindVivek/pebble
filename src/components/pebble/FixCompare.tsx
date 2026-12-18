@@ -12,6 +12,22 @@ import type { FixCompareProps } from "./types";
 const WIPE_MS = 900;
 const smooth = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2;
 
+/** New wipe position for a key press, or null when the key is not a slider key. */
+export function sliderKeyPosition(key: string, position: number): number | null {
+  const step = key === "ArrowLeft" || key === "ArrowDown" ? -0.05 : key === "ArrowRight" || key === "ArrowUp" ? 0.05 : 0;
+  if (step !== 0) return Math.min(Math.max(position + step, 0), 1);
+  if (key === "Home") return 0;
+  if (key === "End") return 1;
+  return null;
+}
+
+/** Wipe position (0-1) for a pointer at clientX over a frame, or null if the frame has no width. */
+export function positionFromClientX(clientX: number, left: number, width: number): number | null {
+  if (!Number.isFinite(width) || width <= 0) return null;
+  const p = Math.min(Math.max((clientX - left) / width, 0), 1);
+  return Math.round(p * 100) / 100;
+}
+
 /**
  * The before and after wipe. Before is the whole capture until a fix exists;
  * when the after capture lands it wipes in from the right and rests at 50%.
@@ -54,21 +70,15 @@ export function FixCompare({
   const setFromClientX = (clientX: number) => {
     const rect = frameRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const p = Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1);
-    onPositionChange(Math.round(p * 100) / 100);
+    const next = positionFromClientX(clientX, rect.left, rect.width);
+    if (next !== null) onPositionChange(next);
   };
 
   const onKeyDown = (e: ReactKeyboardEvent) => {
-    const step = e.key === "ArrowLeft" || e.key === "ArrowDown" ? -0.05 : e.key === "ArrowRight" || e.key === "ArrowUp" ? 0.05 : 0;
-    if (step !== 0) {
+    const next = sliderKeyPosition(e.key, position);
+    if (next !== null) {
       e.preventDefault();
-      onPositionChange(Math.min(Math.max(position + step, 0), 1));
-    } else if (e.key === "Home") {
-      e.preventDefault();
-      onPositionChange(1);
-    } else if (e.key === "End") {
-      e.preventDefault();
-      onPositionChange(0);
+      onPositionChange(next);
     }
   };
 
@@ -171,6 +181,7 @@ export function FixCompare({
                 onPointerMove={(e) => dragging && setFromClientX(e.clientX)}
                 onPointerUp={() => setDragging(false)}
                 onPointerCancel={() => setDragging(false)}
+                onLostPointerCapture={() => setDragging(false)}
                 className="absolute top-1/2 z-30 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 cursor-col-resize items-center justify-center rounded-full border border-line-strong bg-raised text-fg shadow-lift transition-transform duration-[120ms] hover:scale-110"
                 style={{ left: `${position * 100}%` }}
               >

@@ -29,7 +29,10 @@ export function LiveFrame({ path, finding, fixed }: { path: string; finding: Fin
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
-    const observer = new ResizeObserver(([entry]) => setScale(entry.contentRect.width / PAGE_WIDTH));
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry) setScale(entry.contentRect.width / PAGE_WIDTH);
+    });
     observer.observe(box);
     return () => observer.disconnect();
   }, []);

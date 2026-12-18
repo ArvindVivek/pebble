@@ -22,13 +22,22 @@ const VERDICT: Record<Verdict, { className: string; label: string }> = {
 /** One tester's verdict pebble: flips from the old outcome to the new one. */
 const CLEARED = { color: "text-through", bg: "bg-through/14", icon: CircleCheck, label: "No longer hit it" };
 
+/** Safe lookups for outcomes and verdicts from event payloads that are not runtime-validated. */
+export function outcomeMeta(outcome: Outcome) {
+  return (OUTCOME as Record<string, (typeof OUTCOME)[Outcome] | undefined>)[outcome] ?? OUTCOME.slowed;
+}
+
+export function verdictMeta(verdict: Verdict) {
+  return (VERDICT as Record<string, (typeof VERDICT)[Verdict] | undefined>)[verdict] ?? VERDICT.untested;
+}
+
 export function TesterVerdict({ before, after, cleared }: { before: Outcome; after?: Outcome; cleared?: boolean }) {
   const reduced = useReducedMotion();
-  const state = after ? (cleared === true ? CLEARED : OUTCOME[after]) : OUTCOME[before];
+  const state = after ? (cleared === true ? CLEARED : outcomeMeta(after)) : outcomeMeta(before);
   const Icon = state.icon;
 
   return (
-    <span className="relative inline-flex h-7 w-7 items-center justify-center" title={state.label}>
+    <span className="relative inline-flex h-7 w-7 items-center justify-center" role="img" aria-label={state.label} title={state.label}>
       {!after && <span className="absolute inset-0 animate-shimmer rounded-full border border-dashed border-line" aria-hidden="true" />}
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
@@ -52,7 +61,7 @@ export function VerdictBadge(props: VerdictBadgeProps) {
     return <TesterVerdict before={props.before} after={props.after} cleared={props.cleared} />;
   }
   const { verdict, through, total, cleared } = props;
-  const v = VERDICT[verdict];
+  const v = verdictMeta(verdict);
   return (
     <span className="flex items-center gap-3">
       <span className={`whitespace-nowrap rounded-full px-3 py-1 text-label font-semibold ${v.className}`}>{v.label}</span>

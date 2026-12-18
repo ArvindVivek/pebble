@@ -27,7 +27,7 @@ server code, no API calls and no user data stored.
   keys do nothing and are not swallowed, and the script still does nothing on pages without slots or a submit
   control. Those keyboard tests failed before the fix.
 - `public/demo-target/app.js:2-8` — removed the `selected` variable and the `data-time` read that wrote to it; it
-  was assigned on every slot click and never read anywhere (dead code). Existing click behaviour is unchanged and
+  was assigned on every slot click and never read anywhere (dead code). Existing click behavior is unchanged and
   covered by `app.test.ts`.
 - `public/demo-target/style.css:306-310` — added a visible `:focus` outline for `.slot` and `.submit-cta`, matching
   the existing input focus style, so keyboard users can see where they are. UI-only, no test.

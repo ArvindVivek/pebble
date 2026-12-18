@@ -31,7 +31,7 @@ Total: 3 new files, 22 tests, all passing.
 - `src/app/api/demo/route.ts` — `force-static` matches the comment that the fixture is baked in at build; 404 when no recording exists.
 - Events replay ordering in the live stream is safe: replay and `subscribe` happen synchronously with no await between them.
 - Capture `cache-control: immutable` is safe because capture names are content-stable per run.
-- Contrast tokens in `globals.css` (fg-3 on canvas, status colours, on-fill) are comfortably above 4.5:1, and `:focus-visible` has a visible accent ring.
+- Contrast tokens in `globals.css` (fg-3 on canvas, status colors, on-fill) are comfortably above 4.5:1, and `:focus-visible` has a visible accent ring.
 
 ## Left as is
 

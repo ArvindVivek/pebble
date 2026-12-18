@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -45,8 +45,40 @@ const FIX_KIND: Record<FixKind, { icon: LucideIcon; label: string }> = {
   ask: { icon: MessageCircleQuestion, label: "Ask" },
 };
 
+const FALLBACK_FIX_KIND = { icon: Replace, label: "Change" };
+
+/** Icon and short label for a fix kind; falls back for unknown kinds in malformed events. */
+export function fixKindMeta(kind: FixKind): { icon: LucideIcon; label: string } {
+  return (FIX_KIND as Record<string, { icon: LucideIcon; label: string } | undefined>)[kind] ?? FALLBACK_FIX_KIND;
+}
+
+/**
+ * Which way ArrowLeft/ArrowRight should move between problems, or 0 to ignore.
+ * Modifier combos (Cmd+Left is browser Back on macOS), text fields, sliders,
+ * editable regions and tabs keep their own arrow-key behavior.
+ */
+export function arrowDirection(e: {
+  key: string;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  altKey: boolean;
+  target: { tagName?: string; isContentEditable?: boolean; getAttribute?: (name: string) => string | null } | null;
+}): -1 | 0 | 1 {
+  if (e.metaKey || e.ctrlKey || e.altKey) return 0;
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return 0;
+  const target = e.target;
+  if (target) {
+    if (target.isContentEditable) return 0;
+    const tag = target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return 0;
+    const role = target.getAttribute?.("role");
+    if (role === "slider" || role === "tab") return 0;
+  }
+  return e.key === "ArrowLeft" ? -1 : 1;
+}
+
 /** Shortest path of screens from the entry to the finding's screen. */
-function pathTo(state: RunState, screenId: string): Screen[] {
+export function pathTo(state: RunState, screenId: string): Screen[] {
   const entry = state.screenOrder.map((id) => state.screens[id]).find((s) => s.depth === 0);
   if (!entry) return [];
   const prev = new Map<string, string>();
@@ -82,9 +114,13 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
   const [copied, setCopied] = useState(false);
   const [view, setView] = useState<"shots" | "live">("shots");
   const [liveFixed, setLiveFixed] = useState(true);
+  const copyTimer = useRef<number | null>(null);
 
   // Moving between problems replaces the page, so Back still returns to the map.
-  const goTo = (target: number) => router.replace(`/run/${runId}/problem/${target}`, { scroll: false });
+  const goTo = (target: number) => {
+    setPosition(1);
+    router.replace(`/run/${runId}/problem/${target}`, { scroll: false });
+  };
 
   const findings = sortedFindings(state);
   const finding = findings.find((f) => f.index === index);
@@ -92,20 +128,32 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
   // Previous and next problem with the arrow keys.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && (target.getAttribute("role") === "slider" || target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
-      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-        const delta = e.key === "ArrowLeft" ? -1 : 1;
-        const next = findings.find((f) => f.index === index + delta);
-        if (next) {
-          e.preventDefault();
-          router.replace(`/run/${runId}/problem/${next.index}`, { scroll: false });
-        }
+      const delta = arrowDirection({
+        key: e.key,
+        metaKey: e.metaKey,
+        ctrlKey: e.ctrlKey,
+        altKey: e.altKey,
+        target: e.target as HTMLElement | null,
+      });
+      if (delta === 0) return;
+      const next = findings.find((f) => f.index === index + delta);
+      if (next) {
+        e.preventDefault();
+        setPosition(1);
+        router.replace(`/run/${runId}/problem/${next.index}`, { scroll: false });
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [findings, index, router, runId]);
+
+  // Clear the "Copied" timer if the screen goes away.
+  useEffect(
+    () => () => {
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+    },
+    [],
+  );
 
   const fix = finding ? state.fixes[finding.id] : undefined;
   const compareState = !finding
@@ -162,7 +210,7 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
   const before = finding.view?.capture ?? screen?.capture;
   const busy = compareState === "loading" || compareState === "applying";
   const retests = new Map((fix?.retests ?? []).map((r) => [r.testerId, r]));
-  const fixMeta = FIX_KIND[finding.fix.kind];
+  const fixMeta = fixKindMeta(finding.fix.kind);
   const FixIcon = fixMeta.icon;
   const path = pathTo(state, finding.screenId);
 
@@ -177,7 +225,11 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+      copyTimer.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimer.current = null;
+      }, 2000);
     } catch (error) {
       console.error("pebble: clipboard write failed", error);
     }
@@ -246,7 +298,7 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
                     <Users size={11} strokeWidth={1.75} aria-hidden="true" />
                     {f.testerIds.length}
                     <span aria-hidden="true">·</span>
-                    {FIX_KIND[f.fix.kind].label}
+                    {fixKindMeta(f.fix.kind).label}
                     {tried && (
                       <>
                         <span aria-hidden="true">·</span>
@@ -289,16 +341,29 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
             <span className="hidden text-caption text-fg-3 md:inline">or use the arrow keys</span>
 
             {livePath && (
-              <div role="tablist" aria-label="How to view it" className="ml-auto flex items-center gap-1 rounded-chip border border-line bg-surface p-1">
+              <div
+                role="tablist"
+                aria-label="How to view it"
+                onKeyDown={(e) => {
+                  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+                  e.preventDefault();
+                  const nextView = view === "shots" ? "live" : "shots";
+                  setView(nextView);
+                  document.getElementById(`view-tab-${nextView}`)?.focus();
+                }}
+                className="ml-auto flex items-center gap-1 rounded-chip border border-line bg-surface p-1"
+              >
                 {([
                   ["shots", Camera, "What testers saw"],
                   ["live", Globe, "Try the page yourself"],
                 ] as const).map(([key, Icon, label]) => (
                   <button
                     key={key}
+                    id={`view-tab-${key}`}
                     type="button"
                     role="tab"
                     aria-selected={view === key}
+                    aria-controls="problem-view"
                     onClick={() => setView(key)}
                     className={`relative flex h-7 items-center gap-1.5 rounded-chip px-3 text-label transition-colors duration-[120ms] ${
                       view === key ? "text-fg" : "text-fg-2 hover:text-fg"
@@ -318,6 +383,9 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={`${finding.id}-${view}`}
+              id="problem-view"
+              role={livePath ? "tabpanel" : undefined}
+              aria-labelledby={livePath ? `view-tab-${view}` : undefined}
               initial={enter}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}

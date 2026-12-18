@@ -29,5 +29,7 @@ export function useDecodedCapture(capture: Capture | undefined): Capture | undef
     };
   }, [capture, shown]);
 
+  // Once the after capture is gone, do not keep showing the old one.
+  if (!capture) return undefined;
   return shown ?? capture;
 }

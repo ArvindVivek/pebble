@@ -44,14 +44,14 @@ describe("makeStone", () => {
     for (const n of numbers) expect(Number.isFinite(Number(n))).toBe(true);
   });
 
-  it("builds a rotate/scale transform around the centre of the box", () => {
+  it("builds a rotate/scale transform around the center of the box", () => {
     const { transform } = makeStone("parent");
     expect(transform).toMatch(/^rotate\(-?\d+(\.\d+)? 50 50\) translate\(50 50\) scale\(\d+\.\d{3} \d+(\.\d+)?\) translate\(-50 -50\)$/);
   });
 });
 
 describe("mixHex", () => {
-  it("mixes toward white and black and leaves the colour unchanged at zero", () => {
+  it("mixes toward white and black and leaves the color unchanged at zero", () => {
     expect(mixHex("#8fc7f2", 0)).toBe("#8fc7f2");
     expect(mixHex("#000000", 1)).toBe("#ffffff");
     expect(mixHex("#ffffff", -1)).toBe("#000000");

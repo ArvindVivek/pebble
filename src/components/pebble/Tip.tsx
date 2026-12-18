@@ -25,6 +25,9 @@ export function Tip({ label, children }: TipProps) {
         className="inline-flex cursor-help items-center gap-1 text-fg-2 underline decoration-dotted decoration-from-font underline-offset-4 hover:text-fg"
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setOpen(false);
+        }}
         onClick={(e) => e.preventDefault()}
       >
         {children ?? label}

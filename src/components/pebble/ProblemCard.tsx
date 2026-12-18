@@ -9,12 +9,25 @@ import type { ProblemCardProps } from "./types";
 const CROP_W = 132;
 const CROP_H = 84;
 
+/** Scale and offset that pin the rect's corner to the crop, or null if the inputs cannot be scaled. */
+export function cropTransform(
+  cap: { width: number; height: number },
+  rect: { x: number; y: number; w: number; h: number },
+): { k: number; tx: number; ty: number } | null {
+  if (!(cap.width > 0) || !(cap.height > 0) || !(rect.w > 0) || !(rect.h > 0)) return null;
+  if (!Number.isFinite(rect.x) || !Number.isFinite(rect.y)) return null;
+  const k = Math.min(CROP_W / (rect.w * cap.width), CROP_H / (rect.h * cap.height));
+  if (!Number.isFinite(k) || k <= 0) return null;
+  return { k, tx: -rect.x * cap.width * k, ty: -rect.y * cap.height * k };
+}
+
 /** A capture cropped to the problem area: the rect's corner pinned to the crop. */
 function CroppedCapture({ cap, rect }: { cap: Capture; rect: { x: number; y: number; w: number; h: number } }) {
-
-  const k = Math.min(CROP_W / (rect.w * cap.width), CROP_H / (rect.h * cap.height));
-  const tx = -rect.x * cap.width * k;
-  const ty = -rect.y * cap.height * k;
+  const crop = cropTransform(cap, rect);
+  if (!crop) {
+    return <div className="h-[84px] w-[132px] shrink-0 rounded-md border border-dashed border-line" aria-hidden="true" />;
+  }
+  const { k, tx, ty } = crop;
   return (
     <div className="relative shrink-0 overflow-hidden rounded-md border border-line" style={{ width: CROP_W, height: CROP_H }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
