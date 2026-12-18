@@ -1,0 +1,218 @@
+/**
+ * The single door to the Fireworks chat-completions API.
+ * - All calls share a global concurrency limit of 8 (the run's wave size).
+ * - 429/5xx and network errors are retried with doubling backoff plus jitter.
+ * - A reply that fails zod validation gets exactly one re-ask.
+ * - Usage counters feed the "usage" events.
+ * Never log the API key or a full request body.
+ */
+import { z, type ZodType } from "zod";
+import pLimit from "p-limit";
+import { fakeReply, FAKE_MODEL_NAME } from "./fake-model";
+import type { UsageSnapshot } from "@/contracts/run";
+
+const API_URL = "https://api.fireworks.ai/inference/v1/chat/completions";
+const MAX_TOKENS = 1500;
+// 4 tries total: a 429 burst or a short 5xx blip should not fail a whole run,
+// but waiting longer than ~4s would stall a live visit.
+const MAX_TRIES = 4;
+const BASE_DELAY_MS = 400;
+// 8 matches the wave size, so one wave never queues behind itself.
+const limit = pLimit(8);
+
+export interface CallModelOptions<T> {
+  system: string;
+  parts: (string | { png: Buffer })[];
+  schema: ZodType<T>;
+  schemaName: string;
+  affinity: string;
+}
+
+export interface CallResult<T> {
+  value: T;
+  model: string;
+  usage: { inputTokens: number; outputTokens: number; cachedTokens: number | null };
+}
+
+const counters = {
+  calls: 0,
+  failedCalls: 0,
+  retries: 0,
+  inputTokens: 0,
+  outputTokens: 0,
+  cachedTokens: null as number | null,
+  models: {} as Record<string, number>,
+};
+
+export function getUsage(): UsageSnapshot {
+  return {
+    calls: counters.calls,
+    failedCalls: counters.failedCalls,
+    retries: counters.retries,
+    inputTokens: counters.inputTokens,
+    cachedTokens: counters.cachedTokens,
+    outputTokens: counters.outputTokens,
+    models: { ...counters.models },
+  };
+}
+
+/** Tests call this to start each case from a clean slate. */
+export function resetUsage(): void {
+  counters.calls = 0;
+  counters.failedCalls = 0;
+  counters.retries = 0;
+  counters.inputTokens = 0;
+  counters.outputTokens = 0;
+  counters.cachedTokens = null;
+  counters.models = {};
+}
+
+type WirePart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } };
+
+function toWirePart(part: string | { png: Buffer }): WirePart {
+  if (typeof part === "string") return { type: "text", text: part };
+  return {
+    type: "image_url",
+    image_url: { url: `data:image/png;base64,${part.png.toString("base64")}` },
+  };
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function backoff(attempt: number): number {
+  return BASE_DELAY_MS * 2 ** (attempt - 1) + Math.random() * 250;
+}
+
+/** Strip markdown code fences some models wrap JSON in. */
+function stripFences(raw: string): string {
+  const trimmed = raw.trim();
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/);
+  return fenced ? fenced[1] : trimmed;
+}
+
+export async function callModel<T>(opts: CallModelOptions<T>): Promise<CallResult<T>> {
+  if (process.env.PEBBLE_FAKE_MODEL === "1") return fakeCall(opts);
+  return limit(() => realCall(opts));
+}
+
+function fakeCall<T>(opts: CallModelOptions<T>): CallResult<T> {
+  const value = opts.schema.parse(fakeReply(opts.schemaName, opts));
+  const promptText = [opts.system, ...opts.parts.map((p) => (typeof p === "string" ? p : ""))].join("\n");
+  const inputTokens = Math.ceil(promptText.length / 4);
+  const outputTokens = 64;
+  counters.calls += 1;
+  counters.inputTokens += inputTokens;
+  counters.outputTokens += outputTokens;
+  counters.models[FAKE_MODEL_NAME] = (counters.models[FAKE_MODEL_NAME] ?? 0) + 1;
+  return {
+    value,
+    model: FAKE_MODEL_NAME,
+    usage: { inputTokens, outputTokens, cachedTokens: null },
+  };
+}
+
+class RetryableError extends Error {}
+
+async function realCall<T>(opts: CallModelOptions<T>): Promise<CallResult<T>> {
+  const key = process.env.FIREWORKS_API_KEY;
+  if (!key) throw new Error("FIREWORKS_API_KEY is not set; cannot call the model");
+
+  const wireSchema = z.toJSONSchema(opts.schema);
+  const baseMessages: unknown[] = [
+    { role: "system", content: opts.system },
+    { role: "user", content: opts.parts.map(toWirePart) },
+  ];
+  let messages = baseMessages;
+  let reasked = false;
+
+  for (let attempt = 1; ; attempt++) {
+    const body = {
+      model: process.env.FIREWORKS_MODEL ?? "auto",
+      max_tokens: MAX_TOKENS,
+      response_format: { type: "json_schema", json_schema: { name: opts.schemaName, schema: wireSchema } },
+      messages,
+    };
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${key}`,
+          "Content-Type": "application/json",
+          "x-session-affinity": opts.affinity,
+        },
+        body: JSON.stringify(body),
+        // A hung call must not freeze a visit forever; 90 s is far above any
+        // sane vision reply yet short enough to fail a wave in minutes.
+        signal: AbortSignal.timeout(90_000),
+      });
+      if (res.status === 429 || res.status >= 500) {
+        throw new RetryableError(`Fireworks returned ${res.status}`);
+      }
+      if (!res.ok) {
+        throw new Error(`Fireworks returned ${res.status}`);
+      }
+      const json = (await res.json()) as {
+        model?: string;
+        choices?: { message?: { content?: string } }[];
+        usage?: {
+          prompt_tokens?: number;
+          completion_tokens?: number;
+          prompt_tokens_details?: { cached_tokens?: number | null };
+        };
+      };
+      const raw = json.choices?.[0]?.message?.content ?? "";
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(stripFences(raw));
+      } catch {
+        parsed = undefined;
+      }
+      const validated = parsed === undefined ? null : opts.schema.safeParse(parsed);
+      if (!validated || !validated.success) {
+        if (!reasked) {
+          reasked = true;
+          counters.retries += 1;
+          const problem =
+            parsed === undefined
+              ? "the reply was not valid JSON"
+              : validated?.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ").slice(0, 300);
+          messages = [
+            ...messages,
+            { role: "assistant", content: raw.slice(0, 2000) },
+            { role: "user", content: `That answer did not fit the schema (${problem}). Reply again with valid JSON only.` },
+          ];
+          continue;
+        }
+        throw new Error("Model reply failed schema validation twice");
+      }
+      const model = json.model ?? "unknown";
+      counters.calls += 1;
+      counters.inputTokens += json.usage?.prompt_tokens ?? 0;
+      counters.outputTokens += json.usage?.completion_tokens ?? 0;
+      const cached = json.usage?.prompt_tokens_details?.cached_tokens;
+      if (cached != null) counters.cachedTokens = (counters.cachedTokens ?? 0) + cached;
+      counters.models[model] = (counters.models[model] ?? 0) + 1;
+      return {
+        value: validated.data,
+        model,
+        usage: {
+          inputTokens: json.usage?.prompt_tokens ?? 0,
+          outputTokens: json.usage?.completion_tokens ?? 0,
+          cachedTokens: cached ?? null,
+        },
+      };
+    } catch (err) {
+      if (err instanceof RetryableError && attempt < MAX_TRIES) {
+        counters.retries += 1;
+        await delay(backoff(attempt));
+        continue;
+      }
+      counters.failedCalls += 1;
+      throw err instanceof Error ? err : new Error(String(err));
+    }
+  }
+}
