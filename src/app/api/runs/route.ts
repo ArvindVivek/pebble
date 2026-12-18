@@ -14,10 +14,12 @@ export const maxDuration = 800;
 /**
  * Hosted only: live runs spend the shared model allowance, so a public
  * deployment caps how many may start per hour. The recorded demo is always free.
+ * 20: a run is about 50-70 model calls, and judging can bring several people in
+ * the same hour; 6 turned real visitors away. The allowance stops, never bills.
  */
 function runsPerHour(): number {
-  const n = Number(process.env.PEBBLE_RUNS_PER_HOUR ?? "6");
-  return Number.isFinite(n) && n >= 0 ? n : 6;
+  const n = Number(process.env.PEBBLE_RUNS_PER_HOUR ?? "20");
+  return Number.isFinite(n) && n >= 0 ? n : 20;
 }
 
 const StartRunRequestSchema = z.object({

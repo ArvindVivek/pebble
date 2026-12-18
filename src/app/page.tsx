@@ -45,12 +45,24 @@ export default function PasteScreen() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ url: parsed, purpose: purpose.trim() || undefined }),
       });
-      if (!response.ok) throw new Error(`POST /api/runs returned ${response.status}`);
+      if (!response.ok) {
+        // The server's refusals (busy, private address, not a link) are written
+        // for people, so show them; anything else gets the generic line.
+        const refusal = (await response.json().catch(() => null)) as { error?: unknown } | null;
+        console.error(`pebble: POST /api/runs returned ${response.status}`, refusal);
+        setError(
+          (response.status === 400 || response.status === 429) && typeof refusal?.error === "string"
+            ? refusal.error
+            : "We could not start the testers. Please try again.",
+        );
+        setLoading(false);
+        return;
+      }
       const body = (await response.json()) as StartRunResponse;
       router.push(`/run/${body.runId}`);
     } catch (cause) {
       console.error("pebble: could not start a run", cause);
-      setError("We could not open that link. Check that it is public and try again.");
+      setError("We could not start the testers. Please try again.");
       setLoading(false);
     }
   };
