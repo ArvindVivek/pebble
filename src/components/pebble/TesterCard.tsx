@@ -11,9 +11,12 @@ import { Tip } from "./Tip";
 import type { TesterCardProps } from "./types";
 import { useDecodedCapture } from "./use-decoded";
 
-/** The browser frame every capture sits in: radius 8, 20px bar, three dots. */
-export function BrowserFrame({ capture, children, className = "" }: { capture: Capture; children?: ReactNode; className?: string }) {
-  const aspect = capture.device === "phone" ? undefined : `${capture.width} / ${capture.height}`;
+/**
+ * The browser frame every capture sits in: radius 8, 20px bar, three dots.
+ * It keeps the capture's aspect ratio unless `fill` says the parent sizes it.
+ */
+export function BrowserFrame({ capture, children, className = "", fill = false }: { capture: Capture; children?: ReactNode; className?: string; fill?: boolean }) {
+  const aspect = fill ? undefined : `${capture.width} / ${capture.height}`;
   return (
     <div className={`overflow-hidden rounded-lg border border-line bg-canvas ${className}`} style={aspect ? { aspectRatio: aspect } : undefined}>
       <div className="flex h-5 items-center gap-1.5 border-b border-line bg-surface px-2.5">
@@ -114,9 +117,9 @@ export function TesterCard({
         } ${dimmed ? "opacity-35" : ""}`}
       >
         <PebbleAvatar seed={tester.seed} situations={tester.situations} size={28} status={status} />
-        {/* Role on top (two lines before it clips), status under it, so names stay readable. */}
+        {/* Role in full on top, status under it, so names stay readable. */}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="clamp-2 text-label text-fg" title={tester.role}>{tester.role}</span>
+          <span className="text-label text-fg">{tester.role}</span>
           <span className={`flex items-center gap-1 text-caption ${status === "stuck" ? "text-stuck" : status === "slowed" ? "text-slowed" : status === "through" ? "text-through" : "text-fg-3"}`}>
             <StatusIcon size={14} strokeWidth={1.75} aria-hidden="true" />
             {info.label}
@@ -136,7 +139,7 @@ export function TesterCard({
       >
         <PebbleAvatar seed={tester.seed} situations={tester.situations} size={28} status={status} />
         <span className="min-w-0 flex-1">
-          <span className="clamp-1 block text-label text-fg">{tester.role}</span>
+          <span className="block text-label text-fg">{tester.role}</span>
           {quote && <span className="clamp-2 block text-caption text-fg-2">“{quote}”</span>}
         </span>
       </div>
@@ -163,7 +166,7 @@ export function TesterCard({
         {empty ? (
           <Skeleton className="h-full w-full" />
         ) : shown && (
-          <BrowserFrame capture={shown} className="h-full w-full">
+          <BrowserFrame capture={shown} className="h-full w-full" fill>
             <AnimatePresence initial={false}>
               <motion.div
                 key={shown.src}
@@ -215,7 +218,7 @@ export function TesterCard({
 
       <div className="flex items-center gap-2">
         <PebbleAvatar seed={tester.seed} situations={tester.situations} size={28} status={status} />
-        <span className="clamp-1 min-w-0 flex-1 text-label text-fg">{tester.role}</span>
+        <span className="clamp-1 min-w-0 flex-1 text-label text-fg" title={tester.role}>{tester.role}</span>
         <SituationIcons situations={tester.situations} />
       </div>
       <div className="flex items-center justify-between">

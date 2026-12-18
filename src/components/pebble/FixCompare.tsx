@@ -77,7 +77,8 @@ export function FixCompare({
 
   return (
     <div className="relative">
-      <BrowserFrame capture={before}>
+      {/* A phone frame shown full width would be taller than the screen. */}
+      <BrowserFrame capture={before} className={before.device === "phone" ? "mx-auto w-full max-w-[360px]" : ""}>
         <div ref={frameRef} className="absolute inset-0 select-none">
           {/* Before */}
           <div className="absolute inset-0" style={{ clipPath: `inset(0 ${showAfterHalf ? `${(1 - position) * 100}%` : "0"} 0 0)` }}>
