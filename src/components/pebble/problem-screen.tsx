@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
@@ -67,7 +68,7 @@ function pathTo(state: RunState, screenId: string): Screen[] {
 
 /** Screen (d): the problem and the fix. The cast comes back here. */
 export function ProblemScreen({ runId, index }: { runId: string; index: number }) {
-  const { state, connection, fixPending, tryFix } = useRun(runId, { instant: runId === "sample" });
+  const { state, connection, fixPending, tryFix } = useRun(runId, { instant: runId === "sample" || runId === "demo" });
   const router = useRouter();
   const reduced = useReducedMotion();
   const [position, setPosition] = useState(1);
@@ -113,7 +114,10 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
     ? [{ id: "changed", kind: "box", rect: fix.changed }]
     : undefined;
 
-  if (!state.appUrl && state.eventCount === 0) {
+  // A replay or a live run sends problems over time: until the run ends, a
+  // problem that has not arrived yet is still loading, not missing.
+  const stillComing = !finding && state.phase !== "done" && state.phase !== "failed";
+  if ((!state.appUrl && state.eventCount === 0) || stillComing) {
     return (
       <div className="flex min-h-screen flex-col gap-4 p-6">
         <Skeleton className="h-14 w-full" />
@@ -262,7 +266,15 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
             </span>
             <p className="text-body text-fg">{finding.fix.text}</p>
             {finding.fix.testable ? (
-              compareState === "idle" || compareState === "error" ? (
+              runId === "demo" && compareState === "idle" ? (
+                // The recorded demo cannot run new fixes; point to a run that can.
+                <Link
+                  href="/"
+                  className="flex h-10 items-center justify-center gap-2 rounded-chip border border-line-strong px-4 text-label font-semibold text-fg transition-colors duration-[120ms] hover:bg-surface focus-visible:outline-offset-4"
+                >
+                  Start your own run to try this fix
+                </Link>
+              ) : compareState === "idle" || compareState === "error" ? (
                 <button
                   type="button"
                   onClick={() => tryFix(finding.id)}

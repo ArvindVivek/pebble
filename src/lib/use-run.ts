@@ -68,6 +68,9 @@ export function useRun(runId: string, opts?: { instant?: boolean }): UseRunResul
   const reconnected = useRef(false);
   const stopped = useRef(false);
 
+  // The recorded demo can skip its pacing when the page needs the whole run.
+  const eventsUrl = `/api/runs/${runId}/events${runId === "demo" && opts?.instant ? "?instant=1" : ""}`;
+
   const apply = useCallback((event: RunEvent) => {
     setState((s) => applyEvent(s, event));
   }, []);
@@ -111,7 +114,7 @@ export function useRun(runId: string, opts?: { instant?: boolean }): UseRunResul
     let disposed = false;
     const connect = () => {
       if (disposed) return;
-      const es = new EventSource(`/api/runs/${runId}/events`);
+      const es = new EventSource(eventsUrl);
       esRef.current = es;
       es.onopen = () => setConnection("live");
       es.onmessage = (message) => {
@@ -145,7 +148,7 @@ export function useRun(runId: string, opts?: { instant?: boolean }): UseRunResul
       esRef.current?.close();
       clearTimers();
     };
-  }, [runId, opts?.instant, apply, clearTimers]);
+  }, [runId, opts?.instant, eventsUrl, apply, clearTimers]);
 
   const stop = useCallback(() => {
     if (stopped.current) return;
@@ -202,7 +205,7 @@ export function useRun(runId: string, opts?: { instant?: boolean }): UseRunResul
         if (esRef.current && esRef.current.readyState === EventSource.CLOSED) {
           reconnected.current = false;
           esRef.current = null;
-          const es = new EventSource(`/api/runs/${runId}/events`);
+          const es = new EventSource(eventsUrl);
           esRef.current = es;
           es.onmessage = (message) => {
             try {
@@ -222,7 +225,7 @@ export function useRun(runId: string, opts?: { instant?: boolean }): UseRunResul
         setFixPending(null);
         setState((s) => applyEvent(s, { t: "fix.failed", at: s.lastAt + 1, findingId }));
       });
-  }, [apply, fixPending, runId]);
+  }, [apply, eventsUrl, fixPending, runId]);
 
   return { state, connection, fixPending, stop, tryFix };
 }

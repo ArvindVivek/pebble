@@ -148,7 +148,7 @@ function demoStream(req: NextRequest): Response {
         }
       };
       try {
-        await streamDemoEvents(send, req.signal);
+        await streamDemoEvents(send, req.signal, req.nextUrl.searchParams.get("instant") === "1");
       } finally {
         closed = true;
         try {
