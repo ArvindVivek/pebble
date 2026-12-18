@@ -9,7 +9,7 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import type { Page } from "playwright";
 import type { Outcome, SituationId, Tester } from "@/contracts/run";
-import { callModel, getUsage } from "./model";
+import { callModel, getUsage, ModelReplyError } from "./model";
 import { collectMarks, elementListText, type Mark } from "./marks";
 import { newPage, goto, VIEWPORTS, type PageHandle } from "./browser";
 import {
@@ -381,6 +381,12 @@ export async function runVisit(opts: VisitOptions): Promise<VisitResult> {
   } catch (err) {
     if (isBrowserCrash(err) || (browser !== null && browser.page.isClosed())) {
       // A crashed browser is nobody's confusion: the tester left early, uncounted.
+      if (!quiet) emit(handle, { t: "tester.status", testerId: tester.id, status: "left" });
+      return { outcome: "left", end: "steps", steps, surprises };
+    }
+    if (err instanceof ModelReplyError) {
+      // One garbled reply ends this visit early, uncounted, not the whole run.
+      console.error(`[pebble] tester ${tester.id} left early:`, err.message);
       if (!quiet) emit(handle, { t: "tester.status", testerId: tester.id, status: "left" });
       return { outcome: "left", end: "steps", steps, surprises };
     }

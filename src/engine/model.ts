@@ -117,6 +117,55 @@ function fakeCall<T>(opts: CallModelOptions<T>): CallResult<T> {
 
 class RetryableError extends Error {}
 
+/** A reply that still did not fit its schema after one re-ask. Callers may skip the step that needed it. */
+export class ModelReplyError extends Error {}
+
+/**
+ * Models often run a few characters past a maxLength, or one item past a
+ * maxItems. Those replies are right in substance, so trim the offending
+ * strings and arrays to their limits and keep them, rather than spending a
+ * re-ask. Returns the repaired copy, or null when other issues remain.
+ */
+export function trimToFit(value: unknown, issues: readonly z.core.$ZodIssue[]): unknown | null {
+  if (issues.length === 0) return null;
+  const copy = structuredClone(value) as Record<string | number, unknown>;
+  for (const issue of issues) {
+    if (issue.code !== "too_big" || (issue.origin !== "string" && issue.origin !== "array")) return null;
+    const path = issue.path as (string | number)[];
+    if (path.length === 0) return null;
+    let parent: Record<string | number, unknown> = copy;
+    for (const key of path.slice(0, -1)) {
+      const next = parent[key as string];
+      if (typeof next !== "object" || next === null) return null;
+      parent = next as Record<string | number, unknown>;
+    }
+    const leaf = path[path.length - 1] as string;
+    const current = parent[leaf];
+    const max = Number(issue.maximum);
+    if (typeof current === "string") parent[leaf] = current.slice(0, max);
+    else if (Array.isArray(current)) parent[leaf] = current.slice(0, max);
+    else return null;
+  }
+  return copy;
+}
+
+/**
+ * Validate a reply, trimming over-long strings and arrays to fit. Zod reports
+ * nested issues one level at a time (an over-long array before its over-long
+ * items), so trimming runs in a few rounds.
+ */
+export function fitToSchema<T>(schema: z.ZodType<T>, value: unknown): z.ZodSafeParseResult<T> {
+  let result = schema.safeParse(value);
+  let current = value;
+  for (let round = 0; round < 3 && !result.success; round++) {
+    const repaired = trimToFit(current, result.error.issues);
+    if (repaired === null) break;
+    current = repaired;
+    result = schema.safeParse(current);
+  }
+  return result;
+}
+
 async function realCall<T>(opts: CallModelOptions<T>): Promise<CallResult<T>> {
   const key = process.env.FIREWORKS_API_KEY;
   if (!key) throw new Error("FIREWORKS_API_KEY is not set; cannot call the model");
@@ -171,7 +220,7 @@ async function realCall<T>(opts: CallModelOptions<T>): Promise<CallResult<T>> {
       } catch {
         parsed = undefined;
       }
-      const validated = parsed === undefined ? null : opts.schema.safeParse(parsed);
+      const validated = parsed === undefined ? null : fitToSchema(opts.schema, parsed);
       if (!validated || !validated.success) {
         if (!reasked) {
           reasked = true;
@@ -187,7 +236,11 @@ async function realCall<T>(opts: CallModelOptions<T>): Promise<CallResult<T>> {
           ];
           continue;
         }
-        throw new Error("Model reply failed schema validation twice");
+        const issues =
+          parsed === undefined
+            ? "not valid JSON"
+            : validated?.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ").slice(0, 500);
+        throw new ModelReplyError(`Model reply for ${opts.schemaName} failed schema validation twice (${issues})`);
       }
       const model = json.model ?? "unknown";
       counters.calls += 1;
