@@ -467,6 +467,21 @@ export function demoEvents(): RunEvent[] | undefined {
   return events.length > 0 ? events : undefined;
 }
 
+/**
+ * One recorded real fix per testable demo problem (fixtures/runs/demo/fixes.jsonl),
+ * grouped by finding, so the browser can replay "Try this fix" without a model call.
+ */
+export function demoFixEvents(): Record<string, RunEvent[]> {
+  const file = path.join(DEMO_DIR, "fixes.jsonl");
+  if (!fs.existsSync(file)) return {};
+  const byFinding: Record<string, RunEvent[]> = {};
+  for (const ev of readEventsFile(file)) {
+    if (!("findingId" in ev)) continue;
+    (byFinding[ev.findingId] ??= []).push(ev);
+  }
+  return byFinding;
+}
+
 /** Test helper: drop all in-memory runs so each case starts clean. */
 export function resetRuns(): void {
   runs.clear();

@@ -126,10 +126,15 @@ function FinishedShelf({ testers }: { testers: TesterRun[] }) {
 
 /** Screen (b): casting and the live run. Blocking — only Stop is clickable. */
 export function RunScreen({ runId }: { runId: string }) {
-  const { state, connection, stop } = useRun(runId);
+  const { state, connection, stop, stopping } = useRun(runId);
   const router = useRouter();
   const reduced = useReducedMotion();
-  const [showMap, setShowMap] = useState(false);
+  // Coming back to a finished run opens straight on the map, never a rerun.
+  const [showMap, setShowMap] = useState(() => state.phase === "done");
+  const mountedAt = useRef(0);
+  useEffect(() => {
+    mountedAt.current = Date.now();
+  }, []);
   const [shelf, setShelf] = useState<string[]>([]);
   const holding = useRef<Set<string>>(new Set());
   const [noteVisible, setNoteVisible] = useState(false);
@@ -178,10 +183,12 @@ export function RunScreen({ runId }: { runId: string }) {
     };
   }, [problemsNow]);
 
-  // Done: hold for a beat, then the map assembles.
+  // Done: hold for a beat, then the map assembles. A run that finished long
+  // ago arrives whole within a second of opening, so it skips the hold.
   useEffect(() => {
     if (state.phase !== "done") return;
-    const t = window.setTimeout(() => setShowMap(true), 1500);
+    const replayed = Date.now() - mountedAt.current < 1000;
+    const t = window.setTimeout(() => setShowMap(true), replayed ? 0 : 1500);
     return () => window.clearTimeout(t);
   }, [state.phase]);
 
@@ -219,6 +226,7 @@ export function RunScreen({ runId }: { runId: string }) {
         mode="blocking"
         connection={connection}
         onStop={stop}
+        stopping={stopping}
       />
       <WaveCounter
         wave={wave}

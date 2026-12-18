@@ -1,0 +1,9 @@
+{"t":"fix.applying","at":86354,"findingId":"f3b883121"}
+{"t":"fix.applied","at":90462,"after":{"src":"/api/runs/demo/captures/fix-f3b883121.png","src2x":"/api/runs/demo/captures/fix-f3b883121.png","width":1280,"device":"desktop","height":800},"changed":{"h":0.0619921875,"w":0.14111328125,"x":0.05,"y":0.48623046875},"findingId":"f3b883121"}
+{"t":"retest.result","at":112427,"after":"slowed","before":"stuck","testerId":"w1-4","findingId":"f3b883121"}
+{"t":"retest.result","at":124819,"after":"stuck","before":"stuck","testerId":"w2-4","findingId":"f3b883121"}
+{"t":"fix.verdict","at":124819,"total":2,"through":0,"verdict":"no-difference","findingId":"f3b883121"}
+{"t":"fix.applying","at":124826,"findingId":"f503eefe6"}
+{"t":"fix.applied","at":130653,"after":{"src":"/api/runs/demo/captures/fix-f503eefe6.png","src2x":"/api/runs/demo/captures/fix-f503eefe6.png","width":1280,"device":"desktop","height":800},"changed":{"h":0.05,"w":0.162109375,"x":0.05,"y":0.0225},"findingId":"f503eefe6"}
+{"t":"retest.result","at":146209,"after":"stuck","before":"stuck","testerId":"w2-2","findingId":"f503eefe6"}
+{"t":"fix.verdict","at":146209,"total":1,"through":0,"verdict":"no-difference","findingId":"f503eefe6"}

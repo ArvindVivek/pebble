@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { RunEvent, RunStats } from "@/contracts/run";
 import { applyEvent, emptyRun, reduceRun, type RunState } from "./run-state";
 import { SAMPLE_EVENTS, sampleFixEvents } from "./sample-run";
+import { demoSession, serverDemoSnapshot } from "./demo-session";
 
 export type Connection = "live" | "reconnecting";
 
@@ -19,9 +20,20 @@ export interface UseRunResult {
   connection: Connection;
   /** Set from press to fix.applying; the UI shows the loading state. */
   fixPending: string | null;
+  /** True from the Stop press until the run reports it has finished. */
+  stopping: boolean;
   stop: () => void;
   tryFix: (findingId: string) => void;
+  /** Start the run over from the beginning (the recorded demo only). */
+  replay?: () => void;
 }
+
+/**
+ * The last state seen for each live run. Going back to a run after reading a
+ * problem starts from here instead of an empty page, and the stream's replay of
+ * events already applied is skipped, so the page never rebuilds from scratch.
+ */
+const runCache = new Map<string, RunState>();
 
 function readSampleFixes(): string[] {
   if (typeof window === "undefined") return [];
@@ -58,20 +70,51 @@ function markSampleSeen() {
 }
 
 export function useRun(runId: string, opts?: { instant?: boolean }): UseRunResult {
+  const demo = useDemoRun(runId === "demo", opts?.instant ?? false);
+  const stream = useStreamRun(runId, opts);
+  return runId === "demo" ? demo : stream;
+}
+
+function useDemoRun(enabled: boolean, instant: boolean): UseRunResult {
+  const session = demoSession();
+  const snap = useSyncExternalStore(session.subscribe, session.getSnapshot, serverDemoSnapshot);
+  useEffect(() => {
+    if (enabled) session.start(instant);
+  }, [enabled, instant, session]);
+  const stop = useCallback(() => session.stop(), [session]);
+  const tryFix = useCallback((findingId: string) => session.tryFix(findingId), [session]);
+  const replay = useCallback(() => session.replay(), [session]);
+  return { state: snap.state, connection: "live", fixPending: snap.fixPending, stopping: false, stop, tryFix, replay };
+}
+
+function useStreamRun(runId: string, opts?: { instant?: boolean }): UseRunResult {
   const [state, setState] = useState<RunState>(() =>
-    runId === "sample" && (opts?.instant ?? false) ? reduceRun(SAMPLE_EVENTS) : emptyRun(),
+    runId === "sample" && (opts?.instant ?? false) ? reduceRun(SAMPLE_EVENTS) : (runCache.get(runId) ?? emptyRun()),
   );
   const [connection, setConnection] = useState<Connection>("live");
   const [fixPending, setFixPending] = useState<string | null>(null);
+  const [stopping, setStopping] = useState(false);
   const timers = useRef<number[]>([]);
   const esRef = useRef<EventSource | null>(null);
   const reconnected = useRef(false);
   const stopped = useRef(false);
+  /** Events the next stream will replay that the state already holds. */
+  const skip = useRef(0);
+  const applied = useRef(state.eventCount);
+
+  useEffect(() => {
+    if (runId !== "sample" && runId !== "demo" && state.eventCount > 0) runCache.set(runId, state);
+  }, [runId, state]);
 
   // The recorded demo can skip its pacing when the page needs the whole run.
   const eventsUrl = `/api/runs/${runId}/events${runId === "demo" && opts?.instant ? "?instant=1" : ""}`;
 
   const apply = useCallback((event: RunEvent) => {
+    if (skip.current > 0) {
+      skip.current -= 1;
+      return;
+    }
+    applied.current += 1;
     setState((s) => applyEvent(s, event));
   }, []);
 
@@ -81,6 +124,7 @@ export function useRun(runId: string, opts?: { instant?: boolean }): UseRunResul
   }, []);
 
   useEffect(() => {
+    if (runId === "demo") return;
     stopped.current = false;
     reconnected.current = false;
 
@@ -114,6 +158,8 @@ export function useRun(runId: string, opts?: { instant?: boolean }): UseRunResul
     let disposed = false;
     const connect = () => {
       if (disposed) return;
+      // Every stream replays the run's log from the start; skip what is already shown.
+      skip.current = applied.current;
       const es = new EventSource(eventsUrl);
       esRef.current = es;
       es.onopen = () => setConnection("live");
@@ -172,8 +218,11 @@ export function useRun(runId: string, opts?: { instant?: boolean }): UseRunResul
       });
       return;
     }
+    setStopping(true);
     fetch(`/api/runs/${runId}/stop`, { method: "POST" }).catch((error) => {
       console.error("pebble: stop failed", error);
+      stopped.current = false;
+      setStopping(false);
     });
   }, [clearTimers, runId]);
 
@@ -205,6 +254,7 @@ export function useRun(runId: string, opts?: { instant?: boolean }): UseRunResul
         if (esRef.current && esRef.current.readyState === EventSource.CLOSED) {
           reconnected.current = false;
           esRef.current = null;
+          skip.current = applied.current;
           const es = new EventSource(eventsUrl);
           esRef.current = es;
           es.onmessage = (message) => {
@@ -227,5 +277,6 @@ export function useRun(runId: string, opts?: { instant?: boolean }): UseRunResul
       });
   }, [apply, eventsUrl, fixPending, runId]);
 
-  return { state, connection, fixPending, stop, tryFix };
+  const finished = state.phase === "done" || state.phase === "failed";
+  return { state, connection, fixPending, stopping: stopping && !finished, stop, tryFix };
 }
