@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Playwright drives real browsers from the API routes; it must stay a Node dependency, never bundled.
+  serverExternalPackages: ["playwright", "playwright-core"],
   turbopack: {
     rules: {
       "*.css": {
