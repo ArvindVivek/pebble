@@ -26,6 +26,8 @@ export interface ProblemReport {
   fixKind: FixKind;
   fixText: string;
   replacementText?: string;
+  /** The frame the report was made on; see Finding.view. */
+  view?: Finding["view"];
 }
 
 // Stopwords never count toward "titles share half their words".
@@ -121,6 +123,7 @@ export class Findings {
         annotations: buildAnnotations(p, this.list.length + 1),
         quotes: [{ testerId: p.testerId, text: p.quote }],
         selector: p.selector,
+        ...(p.view ? { view: p.view } : {}),
         fix: {
           kind: p.fixKind,
           text: p.fixText,

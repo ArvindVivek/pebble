@@ -98,9 +98,12 @@ export async function applyFix(handle: RunHandle, findingId: string): Promise<vo
     if (!screen || !screen.url) throw new Error(`no stored URL for screen ${finding.screenId}`);
 
     // Open the finding's screen and apply the change once, for the After capture.
-    const preview = await newPage([]);
+    // Same situations and scroll as the frame the problem was reported on.
+    const preview = await newPage(finding.view?.situations ?? []);
     try {
       await goto(preview.page, screen.url);
+      const scrollY = finding.view?.scrollY ?? 0;
+      if (scrollY > 0) await preview.page.evaluate((y) => window.scrollTo(0, y), scrollY);
       const applied = await preview.page.evaluate(applyOnceInPage, applyOnceArgs(finding));
       const size = VIEWPORTS[preview.device];
       const png = await capture(preview.page);

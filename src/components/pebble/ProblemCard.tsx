@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import type { Screen } from "@/contracts/run";
+import type { Capture } from "@/contracts/run";
 import { PebbleAvatar } from "./PebbleAvatar";
 import { VerdictBadge } from "./VerdictBadge";
 import type { ProblemCardProps } from "./types";
@@ -10,8 +10,8 @@ const CROP_W = 132;
 const CROP_H = 84;
 
 /** A capture cropped to the problem area: the rect's corner pinned to the crop. */
-function CroppedCapture({ screen, rect }: { screen: Screen; rect: { x: number; y: number; w: number; h: number } }) {
-  const cap = screen.capture;
+function CroppedCapture({ cap, rect }: { cap: Capture; rect: { x: number; y: number; w: number; h: number } }) {
+
   const k = Math.min(CROP_W / (rect.w * cap.width), CROP_H / (rect.h * cap.height));
   const tx = -rect.x * cap.width * k;
   const ty = -rect.y * cap.height * k;
@@ -49,7 +49,7 @@ export function ProblemCard({ finding, screen, testers, verdict, onOpen }: Probl
       aria-label={`Problem ${finding.index}: ${finding.title}`}
     >
       {box && screen ? (
-        <CroppedCapture screen={screen} rect={box.rect} />
+        <CroppedCapture cap={finding.view?.capture ?? screen.capture} rect={box.rect} />
       ) : (
         <div className="h-[84px] w-[132px] shrink-0 rounded-md border border-dashed border-line" aria-hidden="true" />
       )}

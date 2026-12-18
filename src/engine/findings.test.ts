@@ -37,6 +37,17 @@ describe("sameProblem", () => {
 });
 
 describe("Findings.upsert", () => {
+  test("keeps the first reporter's frame, which the annotations are drawn on", () => {
+    const f = new Findings();
+    const cap = (n: string) => ({ src: `/c/${n}.png`, src2x: `/c/${n}.png`, width: 1280, height: 800, device: "desktop" as const });
+    const first = { capture: cap("a"), scrollY: 640, situations: ["sunlight" as const] };
+    const { finding } = f.upsert(report({ view: first }));
+    expect(finding.view).toEqual(first);
+    f.upsert(report({ testerId: "t2", view: { capture: cap("b"), scrollY: 0, situations: [] } }));
+    expect(f.list).toHaveLength(1);
+    expect(f.list[0].view).toEqual(first);
+  });
+
   test("first report creates a 1-indexed finding with annotations", () => {
     const f = new Findings();
     const { finding, isNew } = f.upsert(report({}));

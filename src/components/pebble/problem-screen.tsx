@@ -16,7 +16,7 @@ import {
   SquarePlus,
   type LucideIcon,
 } from "lucide-react";
-import type { Annotation, Finding, FixKind, Outcome, Screen } from "@/contracts/run";
+import type { Annotation, FixKind, Outcome, Screen } from "@/contracts/run";
 import { sortedFindings, type RunState } from "@/lib/run-state";
 import { useRun } from "@/lib/use-run";
 import { FixCompare } from "./FixCompare";
@@ -25,7 +25,6 @@ import { RunHeader } from "./RunHeader";
 import { ScreenNode } from "./ScreenNode";
 import { Skeleton } from "./Skeleton";
 import { TesterCard } from "./TesterCard";
-import { TickNumber } from "./TickNumber";
 import { Tip } from "./Tip";
 import { VerdictBadge } from "./VerdictBadge";
 
@@ -37,17 +36,6 @@ const FIX_KIND: Record<FixKind, { icon: LucideIcon; label: string }> = {
   add: { icon: SquarePlus, label: "Add" },
   ask: { icon: MessageCircleQuestion, label: "Ask" },
 };
-
-function outcomePills(finding: Finding, state: RunState) {
-  const counts: Record<Outcome, number> = { stuck: 0, slowed: 0, through: 0 };
-  for (const id of finding.testerIds) {
-    const status = state.testers[id]?.status;
-    if (status === "stuck" || status === "slowed" || status === "through") counts[status] += 1;
-  }
-  return (["stuck", "slowed"] as const)
-    .filter((o) => counts[o] > 0)
-    .map((o) => ({ outcome: o, count: counts[o] }));
-}
 
 /** Shortest path of screens from the entry to the finding's screen. */
 function pathTo(state: RunState, screenId: string): Screen[] {
@@ -154,8 +142,8 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
   }
 
   const screen = state.screens[finding.screenId];
-  const before = screen?.capture;
-  const pillData = outcomePills(finding, state);
+  // Annotations are drawn against the frame the problem was reported on.
+  const before = finding.view?.capture ?? screen?.capture;
   const busy = compareState === "loading" || compareState === "applying";
   const retests = new Map((fix?.retests ?? []).map((r) => [r.testerId, r.after]));
   const fixMeta = FIX_KIND[finding.fix.kind];
@@ -238,16 +226,14 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
             </span>
             <h1 className="clamp-2 text-title">{finding.title}</h1>
             <span className="flex items-center gap-2">
-              {pillData.map((p) => (
-                <span
-                  key={p.outcome}
-                  className={`nums flex items-center gap-1.5 rounded-full px-3 py-1 text-label ${
-                    p.outcome === "stuck" ? "bg-stuck/14 text-stuck" : "bg-slowed/14 text-slowed"
-                  }`}
-                >
-                  {p.count} {p.outcome}
-                </span>
-              ))}
+              {/* Same wording as the problem card: who hit it, at what severity. */}
+              <span
+                className={`nums flex items-center gap-1.5 rounded-full px-3 py-1 text-label ${
+                  finding.severity === "stuck" ? "bg-stuck/14 text-stuck" : "bg-slowed/14 text-slowed"
+                }`}
+              >
+                {finding.testerIds.length} {finding.severity === "stuck" ? "stuck" : "slowed"} here
+              </span>
             </span>
           </div>
 
@@ -320,12 +306,9 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
                   initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-                  className="flex items-center justify-between rounded-card border border-line bg-raised px-4 py-3"
+                  className="flex items-center rounded-card border border-line bg-raised px-4 py-3"
                 >
                   <VerdictBadge kind="summary" verdict={fix.verdict} through={fix.through} total={fix.total} />
-                  <span className="nums text-caption text-fg-3">
-                    <TickNumber value={fix.through} /> / <TickNumber value={fix.total} />
-                  </span>
                 </motion.span>
               )}
             </div>

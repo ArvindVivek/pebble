@@ -169,6 +169,9 @@ describe("a whole fake-mode run", () => {
     expect(finalFinding.selector).toBeTruthy();
     expect(finalFinding.fix.testable).toBe(true);
     expect(finalFinding.annotations.map((a) => a.kind).sort()).toEqual(["box", "note", "tap"]);
+    // The finding carries the frame it was reported on, so its box lines up.
+    expect(finalFinding.view?.capture.src).toMatch(/\/captures\/[a-z0-9-]+-s\d+\.png$/);
+    expect(finalFinding.view?.scrollY).toBeGreaterThanOrEqual(0);
   });
 
   test("usage counts every fake call and the captures are on disk", () => {

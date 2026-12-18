@@ -8,7 +8,7 @@
 import crypto from "node:crypto";
 import { z } from "zod";
 import type { Page } from "playwright";
-import type { Outcome, SituationId, Tester } from "@/contracts/run";
+import type { Capture, Outcome, SituationId, Tester } from "@/contracts/run";
 import { callModel, getUsage, ModelReplyError } from "./model";
 import { collectMarks, elementListText, type Mark } from "./marks";
 import { newPage, goto, VIEWPORTS, type PageHandle } from "./browser";
@@ -282,6 +282,7 @@ export async function runVisit(opts: VisitOptions): Promise<VisitResult> {
 
       const before = await snapshot(page);
       const { marks, png } = await collectMarks(page, tester.situations);
+      const scrollY = await page.evaluate(() => window.scrollY).catch(() => 0);
       const cover = tester.situations.includes("new");
       const stepText = [
         `Step ${steps} of ${MAX_STEPS}.`,
@@ -317,8 +318,9 @@ export async function runVisit(opts: VisitOptions): Promise<VisitResult> {
             }
           : undefined;
 
+      let frameCapture: Capture | undefined;
       if (!quiet) {
-        const frameCapture = saveCapture(handle, `${tester.id}-s${steps}`, png, size.width, size.height, device);
+        frameCapture = saveCapture(handle, `${tester.id}-s${steps}`, png, size.width, size.height, device);
         emit(handle, {
           t: "tester.frame",
           testerId: tester.id,
@@ -344,6 +346,7 @@ export async function runVisit(opts: VisitOptions): Promise<VisitResult> {
           fixKind: answer.problem.fixKind,
           fixText: answer.problem.fixText,
           ...(answer.problem.replacementText ? { replacementText: answer.problem.replacementText } : {}),
+          ...(frameCapture ? { view: { capture: frameCapture, scrollY, situations: [...tester.situations] } } : {}),
         };
         const { finding } = handle.findings.upsert(report);
         emit(handle, { t: "problem.upsert", finding });

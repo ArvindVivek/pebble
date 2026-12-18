@@ -51,6 +51,12 @@ export interface Finding {
   quotes: { testerId: string; text: string }[];
   /** CSS selector of the element the finding is about, when known. Used to apply a fix. */
   selector?: string;
+  /**
+   * The frame the first reporter saw, which the annotations are drawn against
+   * (the screen's own capture is the unscrolled first visit). The fix preview
+   * reopens the page with the same situations and scroll so Before and After line up.
+   */
+  view?: { capture: Capture; scrollY: number; situations: SituationId[] };
   fix: { kind: FixKind; text: string; testable: boolean; replacementText?: string };
 }
 
