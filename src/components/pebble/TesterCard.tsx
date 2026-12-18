@@ -114,10 +114,13 @@ export function TesterCard({
         } ${dimmed ? "opacity-35" : ""}`}
       >
         <PebbleAvatar seed={tester.seed} situations={tester.situations} size={28} status={status} />
-        <span className="clamp-1 min-w-0 flex-1 text-label text-fg">{tester.role}</span>
-        <span className={`flex items-center gap-1 text-caption ${status === "stuck" ? "text-stuck" : status === "slowed" ? "text-slowed" : status === "through" ? "text-through" : "text-fg-3"}`}>
-          <StatusIcon size={14} strokeWidth={1.75} aria-hidden="true" />
-          {info.label}
+        {/* Role on top (two lines before it clips), status under it, so names stay readable. */}
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="clamp-2 text-label text-fg" title={tester.role}>{tester.role}</span>
+          <span className={`flex items-center gap-1 text-caption ${status === "stuck" ? "text-stuck" : status === "slowed" ? "text-slowed" : status === "through" ? "text-through" : "text-fg-3"}`}>
+            <StatusIcon size={14} strokeWidth={1.75} aria-hidden="true" />
+            {info.label}
+          </span>
         </span>
       </div>
     );

@@ -109,7 +109,7 @@ export function MapScreen({ state, runId }: { state: RunState; runId: string }) 
       />
 
       <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-[240px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-surface p-3 lg:flex">
+        <aside className="hidden w-[264px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-surface p-3 lg:flex">
           <span className="nums px-3 pb-2 text-micro uppercase text-fg-3">
             Cast <span className="tabular-nums">{testers.length}</span>
           </span>

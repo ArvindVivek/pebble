@@ -53,8 +53,8 @@ export function VerdictBadge(props: VerdictBadgeProps) {
   const v = VERDICT[verdict];
   return (
     <span className="flex items-center gap-3">
-      <span className={`rounded-full px-3 py-1 text-label font-semibold ${v.className}`}>{v.label}</span>
-      <span className="text-body text-fg-2">
+      <span className={`whitespace-nowrap rounded-full px-3 py-1 text-label font-semibold ${v.className}`}>{v.label}</span>
+      <span className="whitespace-nowrap text-body text-fg-2">
         <TickNumber value={through} /> of <TickNumber value={total} /> got through
       </span>
     </span>
