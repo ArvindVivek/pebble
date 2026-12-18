@@ -10,7 +10,6 @@
 import type { Page } from "playwright";
 import type { Rect, SituationId } from "@/contracts/run";
 import { coverWords } from "./common-words";
-import { screenshotPng } from "./browser";
 
 export interface Mark {
   n: number;
@@ -272,7 +271,7 @@ export async function collectMarks(
     await page.evaluate(overlayInPage, marks.map((m) => ({ n: m.n, x: m.rect.x * vw, y: m.rect.y * vh })));
   }
   try {
-    const png = await screenshotPng(page);
+    const png = (await page.screenshot({ type: "png", timeout: 12_000 })) as Buffer;
     return { marks, png };
   } finally {
     // Always take the numbered labels off the page, even if the shot timed out.

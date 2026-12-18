@@ -112,30 +112,7 @@ export async function goto(page: Page, url: string): Promise<void> {
   await page.waitForLoadState("load", { timeout: 5_000 }).catch(() => {});
 }
 
-// 6 s: normal pages paint well inside it.
-const FIRST_SHOT_MS = 6_000;
-// 12 s: the old single budget, now for the cheap 1x shot.
-const FALLBACK_SHOT_MS = 12_000;
-
-/**
- * A PNG of the page: a crisp 2x shot first. A heavy page that cannot paint at 2x in time
- * (software GL on the server) gets a 1x shot with animations paused instead of ending the visit.
- */
-export async function screenshotPng(page: Page): Promise<Buffer> {
-  try {
-    return (await page.screenshot({ type: "png", timeout: FIRST_SHOT_MS })) as Buffer;
-  } catch (err) {
-    if (!(err instanceof Error && err.name === "TimeoutError")) throw err;
-    return (await page.screenshot({
-      type: "png",
-      timeout: FALLBACK_SHOT_MS,
-      scale: "css",
-      animations: "disabled",
-    })) as Buffer;
-  }
-}
-
 export async function capture(page: Page): Promise<Buffer> {
-  // Not Playwright's 30s: a page that never settles costs one tester, not the wave.
-  return screenshotPng(page);
+  // 12s, not Playwright's 30s: a page that never settles costs one tester, not the wave.
+  return (await page.screenshot({ type: "png", timeout: 12_000 })) as Buffer;
 }
