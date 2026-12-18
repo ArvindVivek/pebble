@@ -6,7 +6,7 @@
 {"t":"casting.check","at":4429,"check":{"id":"tab-reach","label":"Keyboard ok","flagged":false,"evidence":"Every control is reachable with Tab"}}
 {"t":"casting.check","at":4429,"check":{"id":"contrast","label":"Low contrast","flagged":true,"evidence":"3 texts under 4.5:1 contrast (first: \"Book a free trial\")"}}
 {"t":"usage","at":8166,"usage":{"calls":1,"models":{"glm-5p3":1},"retries":0,"failedCalls":0,"inputTokens":428,"cachedTokens":0,"outputTokens":270}}
-{"t":"tester.cast","at":8166,"tester":{"id":"w1-1","goal":"Book a free trial lesson for their kid without entering a card, after checking the small group class sizes.","role":"Parent booking a free trial on their phone for their","seed":"e34d08c3","wave":1,"castReason":"phone-layout is flagged and the free trial CTA is the core action.","situations":["phone"]}}
+{"t":"tester.cast","at":8166,"tester":{"id":"w1-1","goal":"Book a free trial lesson for their kid without entering a card, after checking the small group class sizes.","role":"Parent booking a free trial on their phone","seed":"e34d08c3","wave":1,"castReason":"phone-layout is flagged and the free trial CTA is the core action.","situations":["phone"]}}
 {"t":"tester.status","at":8166,"status":"queued","testerId":"w1-1"}
 {"t":"tester.cast","at":8166,"tester":{"id":"w1-2","goal":"Figure out what an ELO-gated cohort is and whether they qualify before signing up.","role":"Adult beginner curious about 'ELO-gated cohort'","seed":"153a33e6","wave":1,"castReason":"unexplained-words is flagged; ELO jargon will confuse newcomers.","situations":["new"]}}
 {"t":"tester.status","at":8166,"status":"queued","testerId":"w1-2"}
