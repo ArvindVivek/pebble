@@ -14,4 +14,15 @@ describe("streamDemoEvents", () => {
     // The recorded pace is minutes long; instant must not wait on it.
     expect(Date.now() - started).toBeLessThan(3000);
   });
+
+  it("stops without sending events when the request is already aborted", async () => {
+    const chunks: string[] = [];
+    const abort = new AbortController();
+    abort.abort();
+    const started = Date.now();
+    const found = await streamDemoEvents((c) => chunks.push(c), abort.signal, false);
+    expect(found).toBe(true);
+    expect(chunks.some((c) => c.startsWith("data:"))).toBe(false);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
 });

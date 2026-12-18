@@ -42,6 +42,17 @@ describe("fitToSchema and trimToFit", () => {
     expect(reply.thought).toHaveLength(200);
   });
 
+  it("ignores item issues for entries an earlier array trim already dropped", () => {
+    const value = { saw: ["a".repeat(100), "b".repeat(100)] };
+    const issues = [
+      { code: "too_big", origin: "array", path: ["saw"], maximum: 1, inclusive: true, input: value.saw },
+      { code: "too_big", origin: "string", path: ["saw", 1], maximum: 80, inclusive: true, input: value.saw[1] },
+    ] as unknown as Parameters<typeof trimToFit>[1];
+    const repaired = trimToFit(value, issues) as { saw: string[] } | null;
+    expect(repaired).not.toBeNull();
+    expect(repaired?.saw).toHaveLength(1);
+  });
+
   it("refuses replies with any issue trimming cannot fix", () => {
     const reply = { ...base, thought: "x".repeat(200), expect: "maybe" };
     expect(trimToFit(reply, issuesOf(reply))).toBeNull();

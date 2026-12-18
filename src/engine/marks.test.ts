@@ -1,6 +1,11 @@
+import fs from "node:fs";
+import { chromium, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { newPage, type PageHandle } from "./browser";
 import { collectMarks, elementListText } from "./marks";
+
+// Browser-backed: skipped when Playwright's Chromium is not installed here.
+const hasChromium = fs.existsSync(chromium.executablePath());
 
 const HTML = `<!doctype html>
 <html><head><title>Demo shop</title></head>
@@ -21,15 +26,42 @@ const HTML = `<!doctype html>
 let handle: PageHandle;
 
 beforeAll(async () => {
+  if (!hasChromium) return;
   handle = await newPage([]);
   await handle.page.setContent(HTML);
 });
 
 afterAll(async () => {
+  if (!hasChromium) return;
   await handle.context.close();
 });
 
-describe("set of marks on a small page", () => {
+describe("collectMarks overlay cleanup", () => {
+  test("takes the numbered overlay off the page when the screenshot fails", async () => {
+    const calls: string[] = [];
+    const page = {
+      evaluate: async (fn: { name: string }) => {
+        calls.push(fn.name);
+        if (fn.name === "collectInPage") {
+          return {
+            marks: [{ label: "Home", role: "link", x: 0, y: 0, w: 100, h: 20, selector: "a" }],
+            vw: 1000,
+            vh: 800,
+          };
+        }
+        return undefined;
+      },
+      screenshot: async () => {
+        throw new Error("shot failed");
+      },
+    } as unknown as Page;
+    await expect(collectMarks(page, [])).rejects.toThrow("shot failed");
+    expect(calls).toContain("overlayInPage");
+    expect(calls.at(-1)).toBe("removeOverlayInPage");
+  });
+});
+
+describe.skipIf(!hasChromium)("set of marks on a small page", () => {
   test("numbers the visible elements in reading order", async () => {
     const { marks } = await collectMarks(handle.page, []);
     const labels = marks.map((m) => m.label);

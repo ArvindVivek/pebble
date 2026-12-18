@@ -1,7 +1,12 @@
+import fs from "node:fs";
+import { chromium } from "playwright";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { Finding } from "@/contracts/run";
 import { fixInitScript } from "@/lib/fix-script";
 import { newPage, type PageHandle } from "./browser";
+
+// Browser-backed: skipped when Playwright's Chromium is not installed here.
+const hasChromium = fs.existsSync(chromium.executablePath());
 
 const HTML = `<!doctype html>
 <html><head><title>Demo shop</title></head>
@@ -33,6 +38,7 @@ let remove: PageHandle;
 let reword: PageHandle;
 
 beforeAll(async () => {
+  if (!hasChromium) return;
   standOut = await newPage(
     [],
     fixInitScript({ selector: "#cta", fix: { kind: "stand-out", text: "x" } } as unknown as Finding),
@@ -48,12 +54,13 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  if (!hasChromium) return;
   await standOut.context.close();
   await remove.context.close();
   await reword.context.close();
 });
 
-describe("fix init script", () => {
+describe.skipIf(!hasChromium)("fix init script", () => {
   test("stand-out applies to the page", async () => {
     await standOut.page.goto(URL);
     const bg = await standOut.page.locator("#cta").evaluate((el) => getComputedStyle(el).backgroundColor);

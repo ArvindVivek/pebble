@@ -270,9 +270,13 @@ export async function collectMarks(
   if (marks.length > 0) {
     await page.evaluate(overlayInPage, marks.map((m) => ({ n: m.n, x: m.rect.x * vw, y: m.rect.y * vh })));
   }
-  const png = (await page.screenshot({ type: "png", timeout: 12_000 })) as Buffer;
-  await page.evaluate(removeOverlayInPage);
-  return { marks, png };
+  try {
+    const png = (await page.screenshot({ type: "png", timeout: 12_000 })) as Buffer;
+    return { marks, png };
+  } finally {
+    // Always take the numbered labels off the page, even if the shot timed out.
+    await page.evaluate(removeOverlayInPage).catch(() => {});
+  }
 }
 
 /** The numbered element list the model reads. "new" testers see covered words. */

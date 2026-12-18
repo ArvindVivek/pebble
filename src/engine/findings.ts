@@ -155,8 +155,10 @@ export class Findings {
     }
     if (!existing.selector && p.selector) {
       existing.selector = p.selector;
-      existing.fix.testable = fixIsTestable(existing.fix, existing.quotes, true);
     }
+    // A later quote can supply the phrase a reword fix needs, and a later
+    // selector can supply the element; recompute so the fix becomes testable.
+    existing.fix.testable = fixIsTestable(existing.fix, existing.quotes, Boolean(existing.selector));
     return { finding: existing, isNew: false };
   }
 

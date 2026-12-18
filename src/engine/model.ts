@@ -162,6 +162,9 @@ export function trimToFit(value: unknown, issues: readonly z.core.$ZodIssue[]): 
     }
     const leaf = path[path.length - 1] as string;
     const current = parent[leaf];
+    // An earlier issue may have trimmed an array and dropped this item; there is
+    // nothing left to trim there, and the rest of the issues still apply.
+    if (current === undefined) continue;
     const max = Number(issue.maximum);
     if (typeof current === "string") parent[leaf] = trimAtWord(current, max);
     else if (Array.isArray(current)) parent[leaf] = current.slice(0, max);

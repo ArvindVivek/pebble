@@ -225,18 +225,24 @@ export async function noteScreen(
     // Claim the screen synchronously, before any await, so parallel testers
     // arriving on the same screen emit it exactly once.
     handle.seenScreens.add(id);
-    const prevDepth = prevScreenId !== null ? (handle.screens.get(prevScreenId)?.screen.depth ?? 0) : 0;
-    const png = await capture(page);
-    const size = VIEWPORTS[device];
-    const screen: Screen = {
-      id,
-      title: await pageTitle(page),
-      path: new URL(url).pathname,
-      capture: saveCapture(handle, `screen-${id}`, png, size.width, size.height, device),
-      depth: prevScreenId !== null ? prevDepth + 1 : 0,
-    };
-    handle.screens.set(id, { screen, url });
-    emit(handle, { t: "screen.seen", screen });
+    try {
+      const prevDepth = prevScreenId !== null ? (handle.screens.get(prevScreenId)?.screen.depth ?? 0) : 0;
+      const png = await capture(page);
+      const size = VIEWPORTS[device];
+      const screen: Screen = {
+        id,
+        title: await pageTitle(page),
+        path: new URL(url).pathname,
+        capture: saveCapture(handle, `screen-${id}`, png, size.width, size.height, device),
+        depth: prevScreenId !== null ? prevDepth + 1 : 0,
+      };
+      handle.screens.set(id, { screen, url });
+      emit(handle, { t: "screen.seen", screen });
+    } catch (err) {
+      // Release the claim so a later tester can capture this screen again.
+      if (!handle.screens.has(id)) handle.seenScreens.delete(id);
+      throw err;
+    }
   } else {
     const existing = handle.screens.get(id);
     if (existing && prevScreenId !== null) {

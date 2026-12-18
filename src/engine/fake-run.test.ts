@@ -4,6 +4,7 @@ process.env.PEBBLE_FAKE_MODEL = "1";
 
 import http from "node:http";
 import fs from "node:fs";
+import { chromium } from "playwright";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { RunEvent } from "@/contracts/run";
@@ -30,12 +31,16 @@ const pages: Record<string, string> = {
   </body></html>`,
 };
 
+// Browser-backed: skipped when Playwright's Chromium is not installed here.
+const hasChromium = fs.existsSync(chromium.executablePath());
+
 let server: http.Server;
 let baseUrl = "";
 let handle: ReturnType<typeof createRun>;
 const events: RunEvent[] = [];
 
 beforeAll(async () => {
+  if (!hasChromium) return;
   resetRuns();
   resetUsage();
   server = http.createServer((req, res) => {
@@ -61,10 +66,11 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
+  if (!hasChromium) return;
   await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 
-describe("a whole fake-mode run", () => {
+describe.skipIf(!hasChromium)("a whole fake-mode run", () => {
   test("the event log starts run.started and ends run.finished", () => {
     expect(events[0]).toMatchObject({ t: "run.started", appUrl: baseUrl, maxTesters: 8 });
     const last = events[events.length - 1];

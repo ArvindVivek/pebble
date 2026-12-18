@@ -125,6 +125,28 @@ describe("Findings.upsert", () => {
     expect(finding.selector).toBe(".start");
   });
 
+  test("a reword fix becomes testable when a later quote supplies the target phrase", () => {
+    const f = new Findings();
+    const first = f.upsert(
+      report({
+        selector: undefined,
+        fixKind: "reword",
+        fixText: "Replace 'ELO-gated' with a plain phrase.",
+        quote: "I do not understand this.",
+      }),
+    );
+    expect(first.finding.fix.testable).toBe(false);
+    f.upsert(
+      report({
+        testerId: "t2",
+        selector: undefined,
+        fixKind: "reword",
+        quote: "Join an ELO-gated cohort today.",
+      }),
+    );
+    expect(first.finding.fix.testable).toBe(true);
+  });
+
   test("finder counts feed the Chao1 estimate", () => {
     const f = new Findings();
     f.upsert(report({ screenId: "s1", title: "A", selector: ".a" }));
