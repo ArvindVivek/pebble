@@ -229,7 +229,8 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
   const next = findings[at + 1];
   // The demo site is served from our own origin, so its real pages can be opened and fixed in place.
   const livePath = runId === "demo" && screen?.path.startsWith("/demo-target") ? screen.path : undefined;
-  const liveFixable = finding.fix.testable && ["remove", "reword", "stand-out"].includes(finding.fix.kind);
+  // The live page runs the same init script as the retest, so every testable fix can be clicked through.
+  const liveFixable = finding.fix.testable;
   const demoCanTry = runId !== "demo" || demoSession().hasRecordedFix(finding.id);
   const enter = reduced ? { opacity: 0 } : { opacity: 0, y: 10 };
 
