@@ -1,0 +1,405 @@
+/* Knight School — shared styles */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { background: #f7f4ee; }
+
+body {
+  font-family: "Avenir Next", "Segoe UI", Helvetica, Arial, sans-serif;
+  color: #2c2a26;
+  background: #f7f4ee;
+  line-height: 1.6;
+}
+
+.page {
+  width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Header */
+.site-header {
+  background: #ffffff;
+  border-bottom: 1px solid #e7e2d8;
+}
+
+.site-header .page {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: #1f5c4d;
+}
+
+.brand-name {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.nav {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+}
+
+.nav a {
+  color: #4a4741;
+  text-decoration: none;
+  font-size: 15px;
+}
+
+.nav a:hover { color: #1f5c4d; }
+
+/* Buttons */
+.btn {
+  display: inline-block;
+  padding: 12px 26px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
+}
+
+.btn-primary {
+  background: #1f5c4d;
+  color: #ffffff;
+}
+
+.btn-primary:hover { background: #17493d; }
+
+/* Main call-to-action button (used for "Book a free trial") */
+.btn-cta {
+  background: #e8e6e1;
+  color: #b1afaa;
+}
+
+.btn-cta:hover {
+  background: #dddbd5;
+  color: #b1afaa;
+}
+
+/* Hero */
+.hero {
+  padding: 72px 0 64px;
+}
+
+.hero-grid {
+  display: flex;
+  align-items: center;
+  gap: 56px;
+}
+
+.hero-text { flex: 1; }
+
+.hero h1 {
+  font-size: 44px;
+  line-height: 1.2;
+  color: #22302b;
+  margin-bottom: 18px;
+}
+
+.hero p {
+  font-size: 18px;
+  color: #55524b;
+  max-width: 520px;
+  margin-bottom: 30px;
+}
+
+.hero-art {
+  flex: 0 0 380px;
+  text-align: center;
+}
+
+/* Sections */
+.section {
+  padding: 56px 0;
+}
+
+.section-title {
+  font-size: 28px;
+  color: #22302b;
+  margin-bottom: 8px;
+}
+
+.section-sub {
+  color: #6b675f;
+  margin-bottom: 32px;
+}
+
+/* Cards */
+.card-grid {
+  display: flex;
+  gap: 24px;
+}
+
+.card {
+  flex: 1;
+  background: #ffffff;
+  border: 1px solid #e7e2d8;
+  border-radius: 12px;
+  padding: 28px;
+}
+
+.card h3 {
+  font-size: 20px;
+  color: #22302b;
+  margin: 14px 0 8px;
+}
+
+.card p {
+  color: #5d5a52;
+  font-size: 15px;
+}
+
+.card .icon {
+  width: 44px;
+  height: 44px;
+}
+
+/* Lesson cards */
+.lesson-card {
+  background: #ffffff;
+  border: 1px solid #e7e2d8;
+  border-radius: 12px;
+  padding: 26px 28px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.lesson-card h3 { font-size: 21px; color: #22302b; }
+
+.lesson-meta {
+  display: flex;
+  gap: 18px;
+  margin-top: 6px;
+  font-size: 14px;
+  color: #6b675f;
+}
+
+.lesson-meta .level {
+  font-weight: 700;
+  color: #1f5c4d;
+}
+
+.lesson-meta .price { font-weight: 700; color: #9a7b2f; }
+
+.lesson-desc {
+  margin-top: 8px;
+  color: #5d5a52;
+  font-size: 15px;
+  max-width: 640px;
+}
+
+/* Decorative block on lessons page */
+.story-block {
+  background: #ffffff;
+  border: 1px solid #e7e2d8;
+  border-radius: 12px;
+  padding: 40px;
+  margin-bottom: 24px;
+}
+
+.story-block .quote {
+  font-size: 22px;
+  font-style: italic;
+  color: #3d5a50;
+  text-align: center;
+  margin: 24px 0;
+}
+
+.story-block p {
+  color: #5d5a52;
+  margin-bottom: 14px;
+}
+
+.board-wrap {
+  text-align: center;
+  margin: 28px 0;
+}
+
+.testimonial {
+  border-top: 1px solid #e7e2d8;
+  padding-top: 18px;
+  margin-top: 18px;
+  color: #5d5a52;
+  font-size: 15px;
+}
+
+.testimonial strong { color: #22302b; }
+
+/* Forms */
+.form-card {
+  background: #ffffff;
+  border: 1px solid #e7e2d8;
+  border-radius: 12px;
+  padding: 36px;
+  max-width: 720px;
+}
+
+.field { margin-bottom: 22px; }
+
+.field label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #38352f;
+}
+
+.field .hint {
+  font-size: 13px;
+  color: #8a867d;
+  font-weight: 400;
+  margin-left: 6px;
+}
+
+.field input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid #d4cfc3;
+  border-radius: 8px;
+  font-size: 15px;
+  font-family: inherit;
+  color: #2c2a26;
+  background: #fdfcf9;
+}
+
+.field input:focus {
+  outline: 2px solid #1f5c4d;
+  outline-offset: 1px;
+}
+
+/* Time slots */
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.slot {
+  border: 1px solid #d4cfc3;
+  background: #fdfcf9;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.slot.selected {
+  background: #1f5c4d;
+  color: #ffffff;
+  border-color: #1f5c4d;
+}
+
+/* Styled submit control on booking form */
+.submit-cta {
+  display: inline-block;
+  background: #1f5c4d;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 13px 30px;
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.submit-cta:hover { background: #17493d; }
+
+/* Pricing */
+.plan-grid {
+  display: flex;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.plan {
+  flex: 1;
+  background: #ffffff;
+  border: 1px solid #e7e2d8;
+  border-radius: 12px;
+  padding: 30px;
+}
+
+.plan.featured {
+  border: 2px solid #1f5c4d;
+}
+
+.plan h3 { font-size: 20px; color: #22302b; }
+
+.plan .price-line {
+  font-size: 32px;
+  font-weight: 700;
+  color: #1f5c4d;
+  margin: 12px 0 4px;
+}
+
+.plan .per { color: #8a867d; font-size: 14px; margin-bottom: 18px; }
+
+.plan ul {
+  list-style: none;
+  margin: 16px 0 24px;
+}
+
+.plan li {
+  padding: 7px 0 7px 26px;
+  position: relative;
+  color: #5d5a52;
+  font-size: 15px;
+}
+
+.plan li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 12px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #c9a24b;
+}
+
+/* Thanks page */
+.thanks-card {
+  background: #ffffff;
+  border: 1px solid #e7e2d8;
+  border-radius: 12px;
+  padding: 48px;
+  max-width: 640px;
+  text-align: center;
+}
+
+.thanks-card h1 { color: #1f5c4d; margin-bottom: 12px; }
+
+.thanks-card p { color: #5d5a52; margin-bottom: 10px; }
+
+/* Footer */
+.site-footer {
+  border-top: 1px solid #e7e2d8;
+  background: #ffffff;
+  margin-top: 64px;
+}
+
+.site-footer .page {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 28px;
+  padding-bottom: 28px;
+  color: #8a867d;
+  font-size: 14px;
+}
+
+.site-footer a { color: #6b675f; text-decoration: none; margin-left: 18px; }
