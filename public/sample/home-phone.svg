@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 1280 2770">
+  <rect width="1280" height="800" fill="#FAFAFB"/>
+  <!-- header -->
+  <rect width="1280" height="64" fill="#FFFFFF"/>
+  <rect y="63" width="1280" height="1" fill="#E6E7EA"/>
+  <g fill="#4F46E5">
+    <circle cx="58" cy="34" r="11"/>
+    <path d="M54 42h8l-1.2-4.5a4.6 4.6 0 1 0-5.6 0L54 42z" fill="#FFFFFF"/>
+  </g>
+  <text x="82" y="40" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif" font-size="18" font-weight="700" fill="#1B1D22">Chess Lessons</text>
+  <g font-family="ui-sans-serif,system-ui,sans-serif" font-size="15" fill="#6B7280">
+    <text x="980" y="38">Coaches</text>
+    <text x="1052" y="38">About</text>
+    <text x="1112" y="38">Lessons</text>
+  </g>
+  <rect x="1176" y="16" width="88" height="32" rx="16" fill="#4F46E5"/>
+  <text x="1206" y="37" font-family="ui-sans-serif,system-ui,sans-serif" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">Sign up</text>
+  <!-- hero -->
+  <text x="48" y="150" font-family="ui-sans-serif,system-ui,sans-serif" font-size="42" font-weight="800" fill="#1B1D22">Get better at chess</text>
+  <text x="48" y="186" font-family="ui-sans-serif,system-ui,sans-serif" font-size="17" fill="#6B7280">Book a coach who fits your level.</text>
+  <rect x="48" y="214" width="160" height="44" rx="22" fill="#4F46E5"/>
+  <text x="128" y="242" font-family="ui-sans-serif,system-ui,sans-serif" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle">Book a lesson</text>
+  <text x="228" y="242" font-family="ui-sans-serif,system-ui,sans-serif" font-size="15" fill="#4F46E5">Browse lessons</text>
+  <!-- board illustration -->
+  <g transform="translate(928,96)">
+    <g>
+      <rect width="200" height="200" rx="8" fill="#EDEDF0"/>
+      <rect x="25" y="25" width="150" height="150" rx="4" fill="#FFFFFF"/>
+      <g fill="#C7C9D4">
+        <rect x="25" y="25" width="37.5" height="37.5"/><rect x="100" y="25" width="37.5" height="37.5"/>
+        <rect x="62.5" y="62.5" width="37.5" height="37.5"/><rect x="137.5" y="62.5" width="37.5" height="37.5"/>
+        <rect x="25" y="100" width="37.5" height="37.5"/><rect x="100" y="100" width="37.5" height="37.5"/>
+        <rect x="62.5" y="137.5" width="37.5" height="37.5"/><rect x="137.5" y="137.5" width="37.5" height="37.5"/>
+      </g>
+      <circle cx="106" cy="63" r="10" fill="#4F46E5"/>
+      <circle cx="44" cy="131" r="10" fill="#1B1D22"/>
+      <circle cx="131" cy="119" r="8" fill="#1B1D22"/>
+    </g>
+  </g>
+  <!-- lesson cards -->
+  <g font-family="ui-sans-serif,system-ui,sans-serif">
+    <g>
+      <rect x="48" y="380" width="368" height="240" rx="12" fill="#FFFFFF" stroke="#E6E7EA"/>
+      <rect x="72" y="404" width="120" height="80" rx="8" fill="#EDEDF0"/>
+      <circle cx="132" cy="444" r="16" fill="#C7C9D4"/>
+      <text x="216" y="432" font-size="17" font-weight="700" fill="#1B1D22">Openings</text>
+      <text x="216" y="456" font-size="14" fill="#6B7280">45 min · Coach Dana</text>
+      <text x="72" y="524" font-size="14" fill="#6B7280">Learn the Italian Game step by step,</text>
+      <text x="72" y="546" font-size="14" fill="#6B7280">from first moves to a plan.</text>
+    </g>
+    <g>
+      <rect x="456" y="380" width="368" height="240" rx="12" fill="#FFFFFF" stroke="#E6E7EA"/>
+      <rect x="480" y="404" width="120" height="80" rx="8" fill="#EDEDF0"/>
+      <circle cx="540" cy="444" r="16" fill="#C7C9D4"/>
+      <text x="624" y="432" font-size="17" font-weight="700" fill="#1B1D22">Endgames</text>
+      <text x="624" y="456" font-size="14" fill="#6B7280">60 min · Coach Ravi</text>
+      <text x="480" y="524" font-size="14" fill="#6B7280">Turn a small advantage into</text>
+      <text x="480" y="546" font-size="14" fill="#6B7280">a won position.</text>
+    </g>
+    <g>
+      <rect x="864" y="380" width="368" height="240" rx="12" fill="#FFFFFF" stroke="#E6E7EA"/>
+      <rect x="888" y="404" width="120" height="80" rx="8" fill="#EDEDF0"/>
+      <circle cx="948" cy="444" r="16" fill="#C7C9D4"/>
+      <text x="1032" y="432" font-size="17" font-weight="700" fill="#1B1D22">Tactics</text>
+      <text x="1032" y="456" font-size="14" fill="#6B7280">45 min · Coach Mei</text>
+      <text x="888" y="524" font-size="14" fill="#6B7280">Spot the patterns that win</text>
+      <text x="888" y="546" font-size="14" fill="#6B7280">games on any board.</text>
+    </g>
+  </g>
+  <!-- footer -->
+  <rect y="736" width="1280" height="64" fill="#FFFFFF"/>
+  <rect y="735" width="1280" height="1" fill="#E6E7EA"/>
+  <text x="48" y="774" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13" fill="#9CA3AF">© Chess Lessons</text>
+</svg>

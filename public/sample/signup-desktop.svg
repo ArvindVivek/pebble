@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800">
+  <rect width="1280" height="800" fill="#FAFAFB"/>
+  <rect width="1280" height="64" fill="#FFFFFF"/>
+  <rect y="63" width="1280" height="1" fill="#E6E7EA"/>
+  <g fill="#4F46E5">
+    <circle cx="58" cy="34" r="11"/>
+    <path d="M54 42h8l-1.2-4.5a4.6 4.6 0 1 0-5.6 0L54 42z" fill="#FFFFFF"/>
+  </g>
+  <text x="82" y="40" font-family="ui-sans-serif,system-ui,sans-serif" font-size="18" font-weight="700" fill="#1B1D22">Chess Lessons</text>
+  <g font-family="ui-sans-serif,system-ui,sans-serif" font-size="15" fill="#6B7280">
+    <text x="980" y="38">Coaches</text>
+    <text x="1052" y="38">About</text>
+    <text x="1112" y="38">Lessons</text>
+  </g>
+  <rect x="1176" y="16" width="88" height="32" rx="16" fill="#4F46E5"/>
+  <text x="1206" y="37" font-family="ui-sans-serif,system-ui,sans-serif" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">Sign up</text>
+
+  <rect x="340" y="120" width="600" height="560" rx="16" fill="#FFFFFF" stroke="#E6E7EA"/>
+  <text x="640" y="180" font-family="ui-sans-serif,system-ui,sans-serif" font-size="24" font-weight="800" fill="#1B1D22" text-anchor="middle">Create your account</text>
+  <g font-family="ui-sans-serif,system-ui,sans-serif" font-size="13" fill="#6B7280">
+    <text x="384" y="240">Name</text>
+    <rect x="384" y="252" width="512" height="44" rx="10" fill="#F5F5F7"/>
+    <text x="404" y="280" fill="#1B1D22">Maya</text>
+    <text x="384" y="334">Email</text>
+    <rect x="384" y="346" width="512" height="44" rx="10" fill="#F5F5F7"/>
+    <text x="404" y="374" fill="#1B1D22">maya@example.com</text>
+    <text x="384" y="428">Phone</text>
+    <rect x="384" y="440" width="512" height="44" rx="10" fill="#FFFFFF" stroke="#4F46E5"/>
+    <text x="404" y="468" fill="#1B1D22">07 984 55 12</text>
+    <text x="384" y="508" font-size="12" fill="#DC2626">Invalid phone number</text>
+  </g>
+  <rect x="384" y="540" width="512" height="52" rx="26" fill="#4F46E5"/>
+  <text x="640" y="573" font-family="ui-sans-serif,system-ui,sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Create account</text>
+</svg>

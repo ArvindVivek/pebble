@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800">
+  <rect width="1280" height="800" fill="#FAFAFB"/>
+  <rect width="1280" height="64" fill="#FFFFFF"/>
+  <rect y="63" width="1280" height="1" fill="#E6E7EA"/>
+  <g fill="#4F46E5">
+    <circle cx="58" cy="34" r="11"/>
+    <path d="M54 42h8l-1.2-4.5a4.6 4.6 0 1 0-5.6 0L54 42z" fill="#FFFFFF"/>
+  </g>
+  <text x="82" y="40" font-family="ui-sans-serif,system-ui,sans-serif" font-size="18" font-weight="700" fill="#1B1D22">Chess Lessons</text>
+  <g font-family="ui-sans-serif,system-ui,sans-serif" font-size="15" fill="#6B7280">
+    <text x="980" y="38">Coaches</text>
+    <text x="1052" y="38">About</text>
+    <text x="1112" y="38">Lessons</text>
+  </g>
+  <rect x="1176" y="16" width="88" height="32" rx="16" fill="#4F46E5"/>
+  <text x="1206" y="37" font-family="ui-sans-serif,system-ui,sans-serif" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">Sign up</text>
+
+  <text x="48" y="116" font-family="ui-sans-serif,system-ui,sans-serif" font-size="30" font-weight="800" fill="#1B1D22">Lessons</text>
+  <text x="48" y="142" font-family="ui-sans-serif,system-ui,sans-serif" font-size="15" fill="#6B7280">Pick a topic, pick a coach.</text>
+
+  <!-- list rows: no prices anywhere -->
+  <g font-family="ui-sans-serif,system-ui,sans-serif">
+    <g>
+      <rect x="48" y="176" width="812" height="120" rx="12" fill="#FFFFFF" stroke="#E6E7EA"/>
+      <rect x="72" y="200" width="72" height="72" rx="8" fill="#EDEDF0"/>
+      <circle cx="108" cy="236" r="14" fill="#C7C9D4"/>
+      <text x="168" y="222" font-size="18" font-weight="700" fill="#1B1D22">Openings in 20 moves</text>
+      <text x="168" y="248" font-size="14" fill="#6B7280">Coach Dana · 45 min</text>
+      <text x="168" y="270" font-size="13" fill="#9CA3AF">Live, online, any level</text>
+    </g>
+    <g>
+      <rect x="48" y="312" width="812" height="120" rx="12" fill="#FFFFFF" stroke="#E6E7EA"/>
+      <rect x="72" y="336" width="72" height="72" rx="8" fill="#EDEDF0"/>
+      <circle cx="108" cy="372" r="14" fill="#C7C9D4"/>
+      <text x="168" y="358" font-size="18" font-weight="700" fill="#1B1D22">Endgames that convert</text>
+      <text x="168" y="384" font-size="14" fill="#6B7280">Coach Ravi · 60 min</text>
+      <text x="168" y="406" font-size="13" fill="#9CA3AF">Live, online, any level</text>
+    </g>
+    <g>
+      <rect x="48" y="448" width="812" height="120" rx="12" fill="#FFFFFF" stroke="#E6E7EA"/>
+      <rect x="72" y="472" width="72" height="72" rx="8" fill="#EDEDF0"/>
+      <circle cx="108" cy="508" r="14" fill="#C7C9D4"/>
+      <text x="168" y="494" font-size="18" font-weight="700" fill="#1B1D22">Tactics bootcamp</text>
+      <text x="168" y="520" font-size="14" fill="#6B7280">Coach Mei · 45 min</text>
+      <text x="168" y="542" font-size="13" fill="#9CA3AF">Live, online, any level</text>
+    </g>
+    <g>
+      <rect x="48" y="584" width="812" height="120" rx="12" fill="#FFFFFF" stroke="#E6E7EA"/>
+      <rect x="72" y="608" width="72" height="72" rx="8" fill="#EDEDF0"/>
+      <circle cx="108" cy="644" r="14" fill="#C7C9D4"/>
+      <text x="168" y="630" font-size="18" font-weight="700" fill="#1B1D22">Blitz openings for club night</text>
+      <text x="168" y="656" font-size="14" fill="#6B7280">Coach Dana · 30 min</text>
+      <text x="168" y="678" font-size="13" fill="#9CA3AF">Live, online, any level</text>
+    </g>
+  </g>
+
+  <!-- filters -->
+  <rect x="900" y="176" width="332" height="384" rx="12" fill="#FFFFFF" stroke="#E6E7EA"/>
+  <text x="924" y="212" font-family="ui-sans-serif,system-ui,sans-serif" font-size="16" font-weight="700" fill="#1B1D22">Filters</text>
+  <g font-family="ui-sans-serif,system-ui,sans-serif" font-size="14" fill="#6B7280">
+    <text x="924" y="248">Level</text>
+    <rect x="924" y="260" width="284" height="36" rx="18" fill="#F5F5F7"/>
+    <text x="944" y="284">Any level</text>
+    <text x="924" y="336">Coach</text>
+    <rect x="924" y="348" width="284" height="36" rx="18" fill="#F5F5F7"/>
+    <text x="944" y="372">Any coach</text>
+    <text x="924" y="424">Length</text>
+    <rect x="924" y="436" width="284" height="36" rx="18" fill="#F5F5F7"/>
+    <text x="944" y="460">Any length</text>
+  </g>
+</svg>

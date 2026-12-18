@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800">
+  <rect width="1280" height="800" fill="#FAFAFB"/>
+  <rect width="1280" height="64" fill="#FFFFFF"/>
+  <rect y="63" width="1280" height="1" fill="#E6E7EA"/>
+  <g fill="#4F46E5">
+    <circle cx="58" cy="34" r="11"/>
+    <path d="M54 42h8l-1.2-4.5a4.6 4.6 0 1 0-5.6 0L54 42z" fill="#FFFFFF"/>
+  </g>
+  <text x="82" y="40" font-family="ui-sans-serif,system-ui,sans-serif" font-size="18" font-weight="700" fill="#1B1D22">Chess Lessons</text>
+  <g font-family="ui-sans-serif,system-ui,sans-serif" font-size="15" fill="#6B7280">
+    <text x="980" y="38">Coaches</text>
+    <text x="1052" y="38">About</text>
+    <text x="1112" y="38">Lessons</text>
+  </g>
+  <rect x="1176" y="16" width="88" height="32" rx="16" fill="#4F46E5"/>
+  <text x="1206" y="37" font-family="ui-sans-serif,system-ui,sans-serif" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">Sign up</text>
+
+  <text x="48" y="108" font-family="ui-sans-serif,system-ui,sans-serif" font-size="14" fill="#9CA3AF">Lessons / Openings</text>
+  <text x="48" y="148" font-family="ui-sans-serif,system-ui,sans-serif" font-size="30" font-weight="800" fill="#1B1D22">Lesson 2 · Openings</text>
+
+  <!-- video -->
+  <rect x="48" y="180" width="660" height="428" rx="12" fill="#1B1D22"/>
+  <circle cx="378" cy="394" r="44" fill="#FFFFFF" opacity="0.9"/>
+  <path d="M366 372l36 22-36 22z" fill="#1B1D22"/>
+  <rect x="48" y="628" width="660" height="8" rx="4" fill="#E6E7EA"/>
+  <rect x="48" y="628" width="180" height="8" rx="4" fill="#4F46E5"/>
+
+  <!-- right column -->
+  <g font-family="ui-sans-serif,system-ui,sans-serif">
+    <text x="748" y="212" font-size="15" fill="#6B7280">Coach Dana · 45 min · Live</text>
+    <rect x="748" y="236" width="440" height="2" fill="#E6E7EA"/>
+    <text x="748" y="272" font-size="14" fill="#6B7280">Learn the Italian Game step by step.</text>
+    <rect x="748" y="296" width="440" height="10" rx="5" fill="#EDEDF0"/>
+    <rect x="748" y="318" width="360" height="10" rx="5" fill="#EDEDF0"/>
+    <rect x="748" y="340" width="400" height="10" rx="5" fill="#EDEDF0"/>
+
+    <!-- the start button: low contrast, hard to see -->
+    <rect x="749" y="492" width="269" height="68" rx="34" fill="#ECEDEF"/>
+    <text x="884" y="534" font-family="ui-sans-serif,system-ui,sans-serif" font-size="16" font-weight="500" fill="#C9CDD4" text-anchor="middle">Start lesson</text>
+
+    <rect x="749" y="580" width="160" height="44" rx="22" fill="none" stroke="#E6E7EA" stroke-width="2"/>
+    <text x="829" y="608" font-size="14" fill="#9CA3AF" text-anchor="middle">Add to plan</text>
+  </g>
+</svg>

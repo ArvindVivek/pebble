@@ -1,69 +1,178 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
+import { Link2, LoaderCircle, TriangleAlert } from "lucide-react";
+import { PebbleAvatar } from "@/components/pebble/PebbleAvatar";
+import { SITUATIONS, SITUATION_ORDER } from "@/components/pebble/situations";
+import { Tip } from "@/components/pebble/Tip";
+import type { StartRunResponse } from "@/contracts/run";
+
+function parseUrl(value: string): string | null {
+  const raw = value.trim();
+  if (!raw) return null;
+  const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw) ? raw : `https://${raw}`;
+  try {
+    const url = new URL(withScheme);
+    if (!url.hostname) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+/** Screen (a): paste a link, meet the cast. */
+export default function PasteScreen() {
+  const router = useRouter();
+  const reduced = useReducedMotion();
+  const [url, setUrl] = useState("");
+  const [purpose, setPurpose] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const parsed = parseUrl(url);
+  const canSubmit = Boolean(parsed) && !loading;
+
+  const submit = async () => {
+    if (!parsed || loading) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/runs", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: parsed, purpose: purpose.trim() || undefined }),
+      });
+      if (!response.ok) throw new Error(`POST /api/runs returned ${response.status}`);
+      const body = (await response.json()) as StartRunResponse;
+      router.push(`/run/${body.runId}`);
+    } catch (cause) {
+      console.error("pebble: could not start a run", cause);
+      setError("We could not open that link. Check that it is public and try again.");
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="bg-spotlight flex min-h-screen flex-1 flex-col items-center px-6 pt-[14vh]">
+      <motion.div
+        initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+        className="flex w-full max-w-xl flex-col items-center gap-8"
+      >
+        <div className="flex items-center gap-2.5">
+          <PebbleAvatar seed="pebble" situations={["knows"]} size={28} />
+          <span className="text-heading font-semibold tracking-tight">Pebble</span>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+
+        <div className="text-center">
+          <h1 className="text-display">Can people actually use your app?</h1>
+          <p className="pt-3 text-body text-fg-2">Paste a link. A cast of AI testers will try it for real.</p>
+        </div>
+
+        <form
+          className="flex w-full flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <div
+            className={`flex h-14 items-center gap-3 rounded-card border bg-raised px-4 transition-colors duration-[120ms] ${
+              error ? "border-stuck/60" : parsed ? "border-line-strong" : "border-line"
+            }`}
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+            <Link2 size={16} strokeWidth={1.75} className="shrink-0 text-fg-3" aria-hidden="true" />
+            <input
+              value={url}
+              onChange={(e) => {
+                setUrl(e.target.value);
+                setError(null);
+              }}
+              disabled={loading}
+              autoFocus
+              inputMode="url"
+              spellCheck={false}
+              placeholder="https://your-app.com"
+              aria-label="Your app's URL"
+              aria-invalid={Boolean(error)}
+              className="nums min-w-0 flex-1 bg-transparent text-body text-fg placeholder:text-fg-3 focus:outline-none disabled:opacity-60"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <button
+              type="submit"
+              disabled={!canSubmit}
+              className="flex h-10 shrink-0 items-center gap-2 rounded-chip bg-fg px-4 text-label font-semibold text-on-fill transition-all duration-[120ms] hover:opacity-90 focus-visible:outline-offset-4 disabled:opacity-40"
+            >
+              {loading ? (
+                <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
+              ) : null}
+              {loading ? "Casting…" : "Test it"}
+            </button>
+          </div>
+
+          {error && (
+            <motion.p
+              initial={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              role="alert"
+              className="flex items-center gap-2 text-label text-stuck"
+            >
+              <TriangleAlert size={14} strokeWidth={1.75} aria-hidden="true" />
+              {error}
+            </motion.p>
+          )}
+
+          <input
+            value={purpose}
+            onChange={(e) => setPurpose(e.target.value)}
+            disabled={loading}
+            placeholder="What is it for? One sentence (optional)"
+            aria-label="What the app is for"
+            className="h-11 rounded-card border border-line bg-transparent px-4 text-body text-fg placeholder:text-fg-3 focus:border-line-strong focus:outline-none disabled:opacity-60"
+          />
+        </form>
+
+        <div className="flex flex-wrap items-start justify-center gap-x-5 gap-y-4 pt-2" aria-label="The situations the cast covers">
+          {SITUATION_ORDER.map((id, i) => {
+            const meta = SITUATIONS[id];
+            return (
+              <motion.span
+                key={id}
+                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                animate={
+                  reduced
+                    ? { opacity: 1 }
+                    : { opacity: 1, y: [0, -4, 0] }
+                }
+                transition={
+                  reduced
+                    ? { duration: 0.2 }
+                    : { y: { duration: 6, repeat: Infinity, ease: "easeInOut", delay: i * 0.3 }, opacity: { duration: 0.2 } }
+                }
+                className="flex w-14 flex-col items-center gap-1.5"
+              >
+                <PebbleAvatar seed={`stone-${id}`} situations={[id]} size={40} />
+                <Tip label="Situation — what limits a tester, such as a phone screen or a slow connection.">
+                  <span className="text-caption text-fg-3">{meta.label}</span>
+                </Tip>
+              </motion.span>
+            );
+          })}
         </div>
-      </main>
+
+        <p className="flex items-center gap-2 text-body text-fg-3">
+          Try an example:
+          <Link
+            href="/run/demo"
+            className="rounded-chip border border-line bg-raised px-3 py-1.5 text-label text-fg-2 transition-colors duration-[120ms] hover:bg-overlay hover:text-fg"
+          >
+            chess-lessons demo
+          </Link>
+        </p>
+      </motion.div>
     </div>
   );
 }
