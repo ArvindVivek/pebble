@@ -13,6 +13,7 @@ const HTML = `<!doctype html>
     <input placeholder="Search lessons" />
     <button type="button" id="reset">Reset</button>
     <div role="button" id="fake-btn">Fake button</div>
+    <div style="cursor:pointer" id="styled-cta"><span>Confirm trial</span></div>
   </main>
   <a href="/hidden" style="display:none">Hidden link</a>
 </body></html>`;
@@ -39,8 +40,11 @@ describe("set of marks on a small page", () => {
       "Search lessons",
       "Reset",
       "Fake button",
+      "Confirm trial",
     ]);
-    expect(marks.map((m) => m.n)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(marks.map((m) => m.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    // A pointer-cursor div is marked once (not again for its inner span), as a button.
+    expect(marks[6].role).toBe("button");
     // Hidden elements are never marked.
     expect(labels).not.toContain("Hidden link");
   });
@@ -85,6 +89,7 @@ describe("set of marks on a small page", () => {
     expect(labels).toEqual(["Home", "Chess lessons", "Get started", "Search lessons", "Reset"]);
     // A role=button div without tabindex is invisible to Tab only.
     expect(labels).not.toContain("Fake button");
+    expect(labels).not.toContain("Confirm trial");
   });
 
   test("sunlight drops low-contrast elements", async () => {

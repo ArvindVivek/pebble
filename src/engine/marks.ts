@@ -112,7 +112,9 @@ const collectInPage = (args: CollectArgs): { marks: RawMark[]; vw: number; vh: n
     const map: Record<string, string> = { a: "link", button: "button", input: "input", select: "select", textarea: "textarea", summary: "summary" };
     const role = el.getAttribute("role");
     if (role) return role;
-    return map[tag] ?? "element";
+    if (map[tag]) return map[tag];
+    // A styled div or span with a pointer cursor is a button to a mouse user.
+    return getComputedStyle(el).cursor === "pointer" ? "button" : "element";
   };
   const cssPath = (el: Element): string => {
     if (el.id) {
@@ -158,6 +160,20 @@ const collectInPage = (args: CollectArgs): { marks: RawMark[]; vw: number; vh: n
       el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) && el.disabled;
 
   let candidates: Element[] = Array.from(document.querySelectorAll(CANDIDATES));
+  // Vibe-coded sites often make buttons from a div or span with a click
+  // handler and a pointer cursor. A mouse user clicks those like any button
+  // (Tab cannot reach them; keyboard mode drops them below). Take the outermost
+  // pointer element of each such group, outside any real control.
+  const pointerOnly = Array.from(document.body.querySelectorAll("div, span, li, img, svg, label, p, td"))
+    .slice(0, 3000)
+    .filter(
+      (el) =>
+        !el.matches(CANDIDATES) &&
+        !el.closest(CANDIDATES) &&
+        getComputedStyle(el).cursor === "pointer" &&
+        !(el.parentElement && getComputedStyle(el.parentElement).cursor === "pointer"),
+    );
+  candidates = [...candidates, ...pointerOnly];
   candidates = candidates.filter((el) => {
     if (el.closest("[data-pebble]")) return false;
     if (!onScreen(rectOf(el))) return false;
