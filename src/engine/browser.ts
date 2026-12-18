@@ -3,9 +3,6 @@
  * shaped by the tester's situations. Desktop default 1280x800, phone 390x844.
  * All captures are PNG at deviceScaleFactor 2.
  */
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import type { SituationId } from "@/contracts/run";
 
@@ -22,56 +19,8 @@ export const VIEWPORTS = {
 
 let browserPromise: Promise<Browser> | null = null;
 
-/**
- * Playwright looks for its browsers under HOME, but HOME can be redirected
- * (sandboxes, service accounts) while the browsers live in the real user's
- * cache. When the default is missing we scan the usual caches and the
- * project's ancestors for a chromium-<version> build, newest first.
- */
-function findChromiumExecutable(): string | undefined {
-  try {
-    if (fs.existsSync(chromium.executablePath())) return undefined; // default works
-  } catch {
-    // fall through to the scan
-  }
-  const roots: string[] = [];
-  if (process.env.PLAYWRIGHT_BROWSERS_PATH) roots.push(process.env.PLAYWRIGHT_BROWSERS_PATH);
-  roots.push(path.join(os.homedir(), "Library/Caches/ms-playwright"));
-  let dir = process.cwd();
-  for (let i = 0; i < 6 && dir !== path.parse(dir).root; i++) {
-    dir = path.dirname(dir);
-    roots.push(path.join(dir, "Library/Caches/ms-playwright"));
-  }
-  for (const root of roots) {
-    let versions: string[];
-    try {
-      versions = fs
-        .readdirSync(root)
-        .filter((e) => /^chromium-\d+$/.test(e))
-        .sort((a, b) => Number(b.slice(9)) - Number(a.slice(9)));
-    } catch {
-      continue;
-    }
-    for (const version of versions) {
-      const base = path.join(root, version);
-      const candidates = [
-        path.join(base, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"),
-        path.join(base, "chrome-mac", "Chromium.app", "Contents", "MacOS", "Chromium"),
-        path.join(base, "chrome-linux", "chrome"),
-      ];
-      for (const exe of candidates) {
-        if (fs.existsSync(exe)) return exe;
-      }
-    }
-  }
-  return undefined;
-}
-
 export function getBrowser(): Promise<Browser> {
-  browserPromise ??= (async () => {
-    const executablePath = findChromiumExecutable();
-    return executablePath ? chromium.launch({ executablePath }) : chromium.launch();
-  })().catch((err) => {
+  browserPromise ??= chromium.launch().catch((err) => {
     browserPromise = null; // a failed launch should not poison later attempts
     throw err;
   });

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The demo target site is deliberately rough plain HTML/JS for testers to trip on.
+    "public/demo-target/**",
   ]),
 ]);
 
