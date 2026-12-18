@@ -565,23 +565,41 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
               <Tip label="They saw your app once already, so this shows what changed for them.">
                 <span className="text-micro uppercase text-fg-3">Same testers, second visit</span>
               </Tip>
-              <span className="flex items-center gap-2">
+              <ul className="flex flex-col gap-2">
                 {finding.testerIds.map((id) => {
                   const tester = state.testers[id];
                   const before: Outcome = finding.severity === "stuck" ? "stuck" : "slowed";
+                  const r = retests.get(id);
                   return (
-                    <span key={id} className="flex flex-col items-center gap-1" title={tester?.role}>
-                      {tester && <PebbleAvatar seed={tester.seed} situations={tester.situations} size={28} />}
-                      <VerdictBadge kind="tester" before={before} after={retests.get(id)?.after} cleared={retests.get(id)?.cleared} />
-                      {retests.get(id)?.seen?.length && !retests.get(id)?.cleared ? (
-                        <span className="text-label text-fg-3 clamp-2">
-                          Still said: &ldquo;{retests.get(id)!.seen![0]}&rdquo;
-                        </span>
-                      ) : null}
-                    </span>
+                    <li
+                      key={id}
+                      className="flex items-start gap-3 rounded-card border border-line bg-raised/60 px-3 py-2"
+                      title={tester?.role}
+                    >
+                      <span className="shrink-0">
+                        {tester && <PebbleAvatar seed={tester.seed} situations={tester.situations} size={28} />}
+                      </span>
+                      <span className="min-w-0 flex-1 flex flex-col">
+                        <span className="text-label text-fg clamp-1">{tester?.role}</span>
+                        {!r ? (
+                          <span className="text-label text-fg-3">Visiting again…</span>
+                        ) : r.cleared ? (
+                          <span className="text-label text-through">No longer hit it</span>
+                        ) : r.seen?.length ? (
+                          <span className="text-label text-fg-3 clamp-2">
+                            Still said: &ldquo;{r.seen[0]}&rdquo;
+                          </span>
+                        ) : (
+                          <span className="text-label text-fg-3">Still hit it</span>
+                        )}
+                      </span>
+                      <span className="shrink-0">
+                        <VerdictBadge kind="tester" before={before} after={r?.after} cleared={r?.cleared} />
+                      </span>
+                    </li>
                   );
                 })}
-              </span>
+              </ul>
               {fix?.verdict && fix.through !== undefined && fix.total !== undefined && (
                 <motion.span
                   initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
