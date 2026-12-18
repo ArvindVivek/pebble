@@ -399,6 +399,7 @@ export async function runVisit(opts: VisitOptions): Promise<VisitResult> {
     }
   } catch (err) {
     if (isBrowserCrash(err) || (browser !== null && browser.page.isClosed())) {
+      console.error(`[pebble] tester ${tester.id} left after a browser problem:`, err instanceof Error ? err.message : String(err), browser !== null && browser.page.isClosed() ? "(page closed)" : "");
       // A crashed browser is nobody's confusion: the tester left early, uncounted.
       if (!quiet) emit(handle, { t: "tester.status", testerId: tester.id, status: "left" });
       return { outcome: "left", end: "steps", steps, surprises, problems };
