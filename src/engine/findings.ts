@@ -127,7 +127,8 @@ export class Findings {
         fix: {
           kind: p.fixKind,
           text: p.fixText,
-          testable: (TESTABLE_FIX_KINDS as readonly string[]).includes(p.fixKind),
+          // A fix is applied to one element, so it needs the element the tester pointed at.
+          testable: Boolean(p.selector) && (TESTABLE_FIX_KINDS as readonly string[]).includes(p.fixKind),
           ...(p.replacementText ? { replacementText: p.replacementText } : {}),
         },
       };
@@ -141,7 +142,10 @@ export class Findings {
     if (!hasQuote && existing.quotes.length < MAX_QUOTES) {
       existing.quotes.push({ testerId: p.testerId, text: p.quote });
     }
-    if (!existing.selector && p.selector) existing.selector = p.selector;
+    if (!existing.selector && p.selector) {
+      existing.selector = p.selector;
+      existing.fix.testable = (TESTABLE_FIX_KINDS as readonly string[]).includes(existing.fix.kind);
+    }
     return { finding: existing, isNew: false };
   }
 

@@ -8,7 +8,7 @@ import type { Finding, FixKind, Outcome } from "@/contracts/run";
 import { emit, saveCapture, type RunHandle } from "./store";
 import { goto, newPage, capture, VIEWPORTS } from "./browser";
 import { runVisit } from "./tester";
-import { fixInitScript } from "@/lib/fix-script";
+import { STAND_OUT_STYLE, fixInitScript } from "@/lib/fix-script";
 
 export { fixInitScript };
 
@@ -16,15 +16,23 @@ interface AppliedChange {
   rect: { x: number; y: number; w: number; h: number };
 }
 
-function applyOnceArgs(finding: Finding): { selector: string; kind: FixKind; replacement: string } {
+interface ApplyOnceArgs {
+  selector: string;
+  kind: FixKind;
+  replacement: string;
+  standOut: Record<string, string>;
+}
+
+function applyOnceArgs(finding: Finding): ApplyOnceArgs {
   return {
     selector: finding.selector ?? "",
     kind: finding.fix.kind,
     replacement: finding.fix.replacementText ?? finding.fix.text,
+    standOut: STAND_OUT_STYLE,
   };
 }
 
-const applyOnceInPage = (args: { selector: string; kind: FixKind; replacement: string }): AppliedChange => {
+const applyOnceInPage = (args: ApplyOnceArgs): AppliedChange => {
   const found = document.querySelector(args.selector);
   if (!found) throw new Error("element not found on the screen");
   const el = found as HTMLElement;
@@ -40,10 +48,7 @@ const applyOnceInPage = (args: { selector: string; kind: FixKind; replacement: s
   } else if (args.kind === "reword") {
     el.textContent = args.replacement;
   } else {
-    el.style.setProperty("font-size", "2em", "important");
-    el.style.setProperty("font-weight", "700", "important");
-    el.style.setProperty("outline", "3px solid #8C9BFF", "important");
-    el.style.setProperty("background-color", "rgba(140,155,255,0.22)", "important");
+    for (const [prop, value] of Object.entries(args.standOut)) el.style.setProperty(prop, value, "important");
   }
   return { rect };
 };

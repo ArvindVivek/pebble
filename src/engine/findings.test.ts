@@ -116,6 +116,15 @@ describe("Findings.upsert", () => {
     expect(finding.fix.testable).toBe(false);
   });
 
+  test("a fix with no element to change is untestable until a report brings one", () => {
+    const f = new Findings();
+    const { finding } = f.upsert(report({ selector: undefined, rect: undefined, fixKind: "reword", replacementText: "Beginner" }));
+    expect(finding.fix.testable).toBe(false);
+    f.upsert(report({ testerId: "t2", selector: ".start", fixKind: "reword" }));
+    expect(finding.fix.testable).toBe(true);
+    expect(finding.selector).toBe(".start");
+  });
+
   test("finder counts feed the Chao1 estimate", () => {
     const f = new Findings();
     f.upsert(report({ screenId: "s1", title: "A", selector: ".a" }));

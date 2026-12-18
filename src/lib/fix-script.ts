@@ -6,6 +6,23 @@
 import type { Finding } from "@/contracts/run";
 
 const ACCENT = "#8C9BFF";
+const INK = "#0B0D12";
+
+/**
+ * The stand-out change as CSS properties, shared by the After capture and the retest.
+ * A solid fill with dark text (about 8:1 contrast): a see-through tint left a
+ * gray-on-gray button just as faded as before, so retests saw no difference.
+ */
+export const STAND_OUT_STYLE: Record<string, string> = {
+  opacity: "1",
+  filter: "none",
+  "font-size": "1.15em",
+  "font-weight": "700",
+  color: INK,
+  background: ACCENT,
+  "border-color": ACCENT,
+  "box-shadow": "0 0 0 4px rgba(140,155,255,0.35)",
+};
 
 /** The style/JS injected before every page load during a retest visit. */
 export function fixInitScript(finding: Finding): string {
@@ -17,7 +34,9 @@ export function fixInitScript(finding: Finding): string {
       )};(document.head||document.documentElement).appendChild(s);})();`;
     case "stand-out":
       return `(function(){var s=document.createElement("style");s.textContent=${JSON.stringify(
-        `${selector} { font-size: 2em !important; font-weight: 700 !important; outline: 3px solid ${ACCENT} !important; background-color: rgba(140,155,255,0.22) !important; }`,
+        `${selector} { ${Object.entries(STAND_OUT_STYLE)
+          .map(([k, v]) => `${k}: ${v} !important;`)
+          .join(" ")} }`,
       )};(document.head||document.documentElement).appendChild(s);})();`;
     case "reword": {
       const replacement = finding.fix.replacementText ?? finding.fix.text;
