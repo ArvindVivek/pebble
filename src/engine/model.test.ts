@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitToSchema, parseReply, trimToFit } from "./model";
+import { fitToSchema, parseReply, trimAtWord, trimToFit } from "./model";
 import { StepAnswerSchema } from "./tester";
 
 const base = {
@@ -61,5 +61,18 @@ describe("parseReply", () => {
   it("returns undefined when there is no object to read", () => {
     expect(parseReply("I will click the button.")).toBeUndefined();
     expect(parseReply('{"a":')).toBeUndefined();
+  });
+});
+
+describe("trimAtWord", () => {
+  it("cuts at the last whole word and drops a trailing dash", () => {
+    const role = "Parent booking a free trial on their phone for their 8-year-old son";
+    const out = trimAtWord(role, 60);
+    expect(out).toBe("Parent booking a free trial on their phone for their");
+    expect(out.length).toBeLessThanOrEqual(60);
+  });
+  it("leaves short text alone and hard-cuts text with no spaces", () => {
+    expect(trimAtWord("short", 60)).toBe("short");
+    expect(trimAtWord("x".repeat(80), 60)).toHaveLength(60);
   });
 });

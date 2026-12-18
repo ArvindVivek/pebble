@@ -163,11 +163,25 @@ export function trimToFit(value: unknown, issues: readonly z.core.$ZodIssue[]): 
     const leaf = path[path.length - 1] as string;
     const current = parent[leaf];
     const max = Number(issue.maximum);
-    if (typeof current === "string") parent[leaf] = current.slice(0, max);
+    if (typeof current === "string") parent[leaf] = trimAtWord(current, max);
     else if (Array.isArray(current)) parent[leaf] = current.slice(0, max);
     else return null;
   }
   return copy;
+}
+
+/**
+ * Cuts text to at most `max` characters at the last whole word, so a trimmed
+ * role or title never ends in half a word ("for their 8-year-"). Trailing
+ * dashes, commas and similar are dropped too.
+ */
+export function trimAtWord(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max + 1);
+  const space = cut.lastIndexOf(" ");
+  // Fall back to a hard cut when the text has no space in a useful place.
+  const head = space > max / 2 ? cut.slice(0, space) : text.slice(0, max);
+  return head.replace(/[\s\-–—,;:(/]+$/, "");
 }
 
 /**
