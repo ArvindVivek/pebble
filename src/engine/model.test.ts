@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitToSchema, trimToFit } from "./model";
+import { fitToSchema, parseReply, trimToFit } from "./model";
 import { StepAnswerSchema } from "./tester";
 
 const base = {
@@ -47,5 +47,19 @@ describe("fitToSchema and trimToFit", () => {
     expect(trimToFit(reply, issuesOf(reply))).toBeNull();
     expect(fitToSchema(StepAnswerSchema, reply).success).toBe(false);
     expect(trimToFit(base, [])).toBeNull();
+  });
+});
+
+describe("parseReply", () => {
+  it("reads plain, fenced, wrapped and reasoning-prefixed JSON", () => {
+    expect(parseReply('{"a":1}')).toEqual({ a: 1 });
+    expect(parseReply('```json\n{"a":1}\n```')).toEqual({ a: 1 });
+    expect(parseReply('Here is my answer: {"a":{"b":2}} Hope that helps.')).toEqual({ a: { b: 2 } });
+    expect(parseReply('<think>I should click {maybe}</think>{"a":1}')).toEqual({ a: 1 });
+  });
+
+  it("returns undefined when there is no object to read", () => {
+    expect(parseReply("I will click the button.")).toBeUndefined();
+    expect(parseReply('{"a":')).toBeUndefined();
   });
 });

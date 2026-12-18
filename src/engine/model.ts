@@ -94,6 +94,27 @@ function stripFences(raw: string): string {
   return fenced ? fenced[1] : trimmed;
 }
 
+/**
+ * Parse a reply as JSON. Some routed models wrap the object in a fence, a
+ * reasoning block or a sentence; fall back to the span from the first "{" to
+ * the last "}". Returns undefined when no JSON object can be read.
+ */
+export function parseReply(raw: string): unknown {
+  const text = stripFences(raw.replace(/<think>[\s\S]*?<\/think>/g, ""));
+  try {
+    return JSON.parse(text);
+  } catch {
+    const start = text.indexOf("{");
+    const end = text.lastIndexOf("}");
+    if (start === -1 || end <= start) return undefined;
+    try {
+      return JSON.parse(text.slice(start, end + 1));
+    } catch {
+      return undefined;
+    }
+  }
+}
+
 export async function callModel<T>(opts: CallModelOptions<T>): Promise<CallResult<T>> {
   if (process.env.PEBBLE_FAKE_MODEL === "1") return fakeCall(opts);
   return limit(() => realCall(opts));
@@ -214,12 +235,7 @@ async function realCall<T>(opts: CallModelOptions<T>): Promise<CallResult<T>> {
         };
       };
       const raw = json.choices?.[0]?.message?.content ?? "";
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(stripFences(raw));
-      } catch {
-        parsed = undefined;
-      }
+      const parsed = parseReply(raw);
       const validated = parsed === undefined ? null : fitToSchema(opts.schema, parsed);
       if (!validated || !validated.success) {
         if (!reasked) {
@@ -238,7 +254,7 @@ async function realCall<T>(opts: CallModelOptions<T>): Promise<CallResult<T>> {
         }
         const issues =
           parsed === undefined
-            ? "not valid JSON"
+            ? `not valid JSON: ${JSON.stringify(raw.slice(0, 160))}`
             : validated?.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ").slice(0, 500);
         throw new ModelReplyError(`Model reply for ${opts.schemaName} failed schema validation twice (${issues})`);
       }
