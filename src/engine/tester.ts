@@ -93,6 +93,7 @@ export function systemPrompt(tester: Tester): string {
     "- thought: one short first-person line, plain words, under 20 words.",
     "- expect: what you think will happen right after your action. The system checks what really happened and counts surprises.",
     "- Report a problem once when you are stuck or badly slowed; then keep trying other ways.",
+    "- For a fix of kind add or change, put the exact words to add or the new text in replacementText.",
     '- Actions: click (a target number), type (a target number plus text), scroll, back, done (you reached your goal), leave (you give up).',
     "YOUR CARD (you are this same person on every step):",
     `Role: ${tester.role}`,
@@ -289,7 +290,7 @@ export async function runVisit(opts: VisitOptions): Promise<VisitResult> {
       }
 
       const before = await snapshot(page);
-      const { marks, png } = await collectMarks(page, tester.situations);
+      const { marks, png, clean } = await collectMarks(page, tester.situations);
       const scrollY = await page.evaluate(() => window.scrollY).catch(() => 0);
       const cover = tester.situations.includes("new");
       const stepText = [
@@ -328,7 +329,7 @@ export async function runVisit(opts: VisitOptions): Promise<VisitResult> {
 
       let frameCapture: Capture | undefined;
       if (!quiet) {
-        frameCapture = saveCapture(handle, `${tester.id}-s${steps}`, png, size.width, size.height, device);
+        frameCapture = saveCapture(handle, `${tester.id}-s${steps}`, clean, size.width, size.height, device);
         emit(handle, {
           t: "tester.frame",
           testerId: tester.id,

@@ -17,6 +17,7 @@ vi.mock("./marks", () => ({
       { n: 1, label: "Go", role: "link", rect: { x: 0, y: 0, w: 0.1, h: 0.1 }, selector: "a" },
     ],
     png: Buffer.from(""),
+    clean: Buffer.from(""),
   })),
   elementListText: vi.fn(() => '1. link "Go"'),
 }));

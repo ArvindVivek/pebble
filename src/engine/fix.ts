@@ -1,6 +1,7 @@
 /**
  * Try this fix: apply the change to a copy of the finding's screen with a tiny
- * safe language (remove, reword, stand-out), screenshot it, then send the same
+ * safe language (remove, reword, stand-out, add a line, change text or keep
+ * what was typed in a field), screenshot it, then send the same
  * testers back for a second visit with the change injected on every page load.
  * Untestable kinds get an immediate "untested" verdict.
  */
@@ -9,7 +10,7 @@ import { emit, saveCapture, type RunHandle } from "./store";
 import { goto, newPage, capture, VIEWPORTS } from "./browser";
 import { runVisit } from "./tester";
 import { sameProblem } from "./findings";
-import { STAND_OUT_STYLE, fixInitScript, rewordTarget } from "@/lib/fix-script";
+import { ADDED_NOTE_CSS, STAND_OUT_STYLE, fixInitScript, rewordTarget } from "@/lib/fix-script";
 
 export { fixInitScript };
 
@@ -34,6 +35,7 @@ interface ApplyOnceArgs {
   replacement: string;
   target: string | null;
   standOut: Record<string, string>;
+  noteCss: string;
 }
 
 function applyOnceArgs(finding: Finding): ApplyOnceArgs {
@@ -43,10 +45,11 @@ function applyOnceArgs(finding: Finding): ApplyOnceArgs {
     replacement: finding.fix.replacementText ?? finding.fix.text,
     target: rewordTarget(finding) ?? null,
     standOut: STAND_OUT_STYLE,
+    noteCss: ADDED_NOTE_CSS,
   };
 }
 
-const applyOnceInPage = (args: ApplyOnceArgs): AppliedChange => {
+export const applyOnceInPage = (args: ApplyOnceArgs): AppliedChange => {
   if (args.kind === "reword" && args.target) {
     const target = args.target;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -61,25 +64,41 @@ const applyOnceInPage = (args: ApplyOnceArgs): AppliedChange => {
     const parent = first?.parentElement;
     if (!first || !parent) throw new Error("text not found on the screen");
     const r = parent.getBoundingClientRect();
-    return {
-      rect: {
-        x: r.left / window.innerWidth,
-        y: r.top / window.innerHeight,
-        w: r.width / window.innerWidth,
-        h: r.height / window.innerHeight,
-      },
-    };
+    const vw = window.visualViewport?.width ?? window.innerWidth;
+    const vh = window.visualViewport?.height ?? window.innerHeight;
+    return { rect: { x: r.left / vw, y: r.top / vh, w: r.width / vw, h: r.height / vh } };
   }
   const found = document.querySelector(args.selector);
   if (!found) throw new Error("element not found on the screen");
   const el = found as HTMLElement;
-  const r = el.getBoundingClientRect();
-  const rect = {
-    x: r.left / window.innerWidth,
-    y: r.top / window.innerHeight,
-    w: r.width / window.innerWidth,
-    h: r.height / window.innerHeight,
-  };
+  // Fractions of what the screenshot shows (the visual viewport). A phone page with something
+  // too wide grows innerWidth/innerHeight past the screen, which would put every box too high.
+  const vw = window.visualViewport?.width ?? window.innerWidth;
+  const vh = window.visualViewport?.height ?? window.innerHeight;
+  const toRect = (r: DOMRect) => ({ x: r.left / vw, y: r.top / vh, w: r.width / vw, h: r.height / vh });
+  if (args.kind === "add") {
+    // Every match gets the line (each lesson card, say); the box marks the first one.
+    let first: HTMLElement | null = null;
+    document.querySelectorAll(args.selector).forEach((match) => {
+      const p = document.createElement("p");
+      p.setAttribute("data-pebble-fix", "");
+      p.setAttribute("style", args.noteCss);
+      p.textContent = args.replacement;
+      match.insertAdjacentElement("afterend", p);
+      first ??= p;
+    });
+    return { rect: toRect((first ?? el).getBoundingClientRect()) };
+  }
+  if (args.kind === "change") {
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+      // The After shot shows the field still holding what the tester typed.
+      el.value = args.replacement;
+    } else {
+      el.textContent = args.replacement;
+    }
+    return { rect: toRect(el.getBoundingClientRect()) };
+  }
+  const rect = toRect(el.getBoundingClientRect());
   if (args.kind === "remove") {
     el.style.setProperty("display", "none", "important");
   } else if (args.kind === "reword") {

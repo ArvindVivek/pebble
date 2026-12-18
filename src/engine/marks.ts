@@ -23,7 +23,10 @@ export interface Mark {
 
 export interface MarksResult {
   marks: Mark[];
+  /** What the model reads: the screen with numbered tags on each element. */
   png: Buffer;
+  /** What people see in the app: the same screen without the tags. */
+  clean: Buffer;
 }
 
 // 30 marks keeps the overlay readable and the prompt small; a page that needs
@@ -89,8 +92,12 @@ const collectInPage = (args: CollectArgs): { marks: RawMark[]; vw: number; vh: n
   };
 
   const rectOf = (el: Element) => el.getBoundingClientRect();
+  // The screenshot is the visual viewport. On a phone page with something too wide, innerWidth and
+  // innerHeight grow past the screen, and dividing by them would put every box too high and left.
+  const viewW = window.visualViewport?.width ?? window.innerWidth;
+  const viewH = window.visualViewport?.height ?? window.innerHeight;
   const onScreen = (r: DOMRect) =>
-    r.width >= 5 && r.height >= 5 && r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth;
+    r.width >= 5 && r.height >= 5 && r.bottom > 0 && r.right > 0 && r.top < viewH && r.left < viewW;
 
   const clean = (s: string) => s.replace(/\s+/g, " ").trim();
   const labelOf = (el: Element): string => {
@@ -225,7 +232,7 @@ const collectInPage = (args: CollectArgs): { marks: RawMark[]; vw: number; vh: n
       selector: cssPath(el),
     });
   }
-  return { marks, vw: window.innerWidth, vh: window.innerHeight };
+  return { marks, vw: viewW, vh: viewH };
 };
 
 const overlayInPage = (marks: { n: number; x: number; y: number }[]) => {
@@ -267,12 +274,12 @@ export async function collectMarks(
     rect: { x: r.x / vw, y: r.y / vh, w: r.w / vw, h: r.h / vh },
     selector: r.selector,
   }));
-  if (marks.length > 0) {
-    await page.evaluate(overlayInPage, marks.map((m) => ({ n: m.n, x: m.rect.x * vw, y: m.rect.y * vh })));
-  }
+  const clean = (await page.screenshot({ type: "png", timeout: 12_000 })) as Buffer;
+  if (marks.length === 0) return { marks, png: clean, clean };
+  await page.evaluate(overlayInPage, marks.map((m) => ({ n: m.n, x: m.rect.x * vw, y: m.rect.y * vh })));
   try {
     const png = (await page.screenshot({ type: "png", timeout: 12_000 })) as Buffer;
-    return { marks, png };
+    return { marks, png, clean };
   } finally {
     // Always take the numbered labels off the page, even if the shot timed out.
     await page.evaluate(removeOverlayInPage).catch(() => {});

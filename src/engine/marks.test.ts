@@ -52,12 +52,36 @@ describe("collectMarks overlay cleanup", () => {
         return undefined;
       },
       screenshot: async () => {
-        throw new Error("shot failed");
+        calls.push("screenshot");
+        // The clean shot works; the marked one fails.
+        if (calls.filter((c) => c === "screenshot").length === 2) throw new Error("shot failed");
+        return Buffer.from("clean");
       },
     } as unknown as Page;
     await expect(collectMarks(page, [])).rejects.toThrow("shot failed");
     expect(calls).toContain("overlayInPage");
     expect(calls.at(-1)).toBe("removeOverlayInPage");
+  });
+
+  test("takes the clean shot people see before drawing the numbered tags", async () => {
+    const calls: string[] = [];
+    const page = {
+      evaluate: async (fn: { name: string }) => {
+        calls.push(fn.name);
+        if (fn.name === "collectInPage") {
+          return { marks: [{ label: "Home", role: "link", x: 0, y: 0, w: 100, h: 20, selector: "a" }], vw: 1000, vh: 800 };
+        }
+        return undefined;
+      },
+      screenshot: async () => {
+        calls.push("screenshot");
+        return Buffer.from(calls.includes("overlayInPage") ? "marked" : "clean");
+      },
+    } as unknown as Page;
+    const { png, clean } = await collectMarks(page, []);
+    expect(clean.toString()).toBe("clean");
+    expect(png.toString()).toBe("marked");
+    expect(calls.indexOf("screenshot")).toBeLessThan(calls.indexOf("overlayInPage"));
   });
 });
 
