@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, Globe, RotateCcw, Square } from "lucide-react";
+import { ArrowLeft, Globe, LoaderCircle, RotateCcw, Square } from "lucide-react";
 import { PebbleAvatar } from "./PebbleAvatar";
 import { Tip } from "./Tip";
 import type { RunHeaderProps } from "./types";
@@ -22,7 +22,7 @@ function formatElapsed(ms: number): string {
 }
 
 /** The one line of navigation: wordmark, app chip, the four-step rail, controls. */
-export function RunHeader({ appUrl, faviconSrc, step, elapsedMs, mode, connection, onStop, onBack, onReplay }: RunHeaderProps) {
+export function RunHeader({ appUrl, faviconSrc, step, elapsedMs, mode, connection, onStop, stopping, onBack, onReplay }: RunHeaderProps) {
   const reduced = useReducedMotion();
   let host = appUrl;
   try {
@@ -91,10 +91,21 @@ export function RunHeader({ appUrl, faviconSrc, step, elapsedMs, mode, connectio
             <button
               type="button"
               onClick={onStop}
-              className="flex h-8 items-center gap-2 rounded-chip border border-line-strong bg-raised px-3 text-label text-fg transition-colors duration-[120ms] hover:bg-overlay focus-visible:outline-offset-4"
+              disabled={stopping}
+              aria-live="polite"
+              className="flex h-8 items-center gap-2 rounded-chip border border-line-strong bg-raised px-3 text-label text-fg transition-colors duration-[120ms] hover:bg-overlay focus-visible:outline-offset-4 disabled:cursor-default disabled:text-fg-2 disabled:hover:bg-raised"
             >
-              <Square size={12} fill="currentColor" strokeWidth={0} aria-hidden="true" />
-              Stop
+              {stopping ? (
+                <>
+                  <LoaderCircle size={14} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+                  Stopping, finishing this step
+                </>
+              ) : (
+                <>
+                  <Square size={12} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+                  Stop
+                </>
+              )}
             </button>
           </>
         )}

@@ -86,6 +86,27 @@ function calmMessage(err: unknown): string {
   return "The testers ran into a problem and could not finish. Please try again.";
 }
 
+/** How often a wave checks the database for a Stop pressed on another instance. */
+const STOP_POLL_MS = 2000;
+
+/**
+ * On Vercel the Stop request usually lands on a different instance, which can
+ * only set the flag in Postgres. Testers check handle.stopRequested before each
+ * step, so copy the flag in while the wave runs, not just after it: a wave can
+ * last minutes, and Stop used to look broken for all of them.
+ */
+function watchForStop(handle: RunHandle): ReturnType<typeof setInterval> | undefined {
+  if (!isPgStore()) return undefined;
+  return setInterval(() => {
+    if (handle.stopRequested) return;
+    pgStopRequested(handle.id)
+      .then((stop) => {
+        if (stop) handle.stopRequested = true;
+      })
+      .catch(() => {});
+  }, STOP_POLL_MS);
+}
+
 export async function executeRun(handle: RunHandle): Promise<void> {
   try {
     emit(handle, {
@@ -113,10 +134,14 @@ export async function executeRun(handle: RunHandle): Promise<void> {
 
       const problemsBefore = handle.findings.list.length;
       // A wave of four runs in parallel: four browsers, four lives at once.
-      await Promise.all(testers.map((tester) => runVisit({ handle, tester })));
+      const stopWatch = watchForStop(handle);
+      try {
+        await Promise.all(testers.map((tester) => runVisit({ handle, tester })));
+      } finally {
+        clearInterval(stopWatch);
+      }
       persistMeta(handle);
       if (!handle.stopRequested && isPgStore()) {
-        // Stop may have been pressed on another instance.
         handle.stopRequested = await pgStopRequested(handle.id).catch(() => false);
       }
       const outOfTime = Date.now() - handle.startedAt > WAVE_START_BUDGET_MS;

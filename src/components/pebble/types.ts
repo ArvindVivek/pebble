@@ -130,6 +130,8 @@ export interface RunHeaderProps {
   mode: "blocking" | "review";
   connection: "live" | "reconnecting";
   onStop?: () => void;
+  /** Stop was pressed and the run has not finished yet. */
+  stopping?: boolean;
   onBack?: () => void;
   onReplay?: () => void;
 }
