@@ -24,20 +24,25 @@ export const STAND_OUT_STYLE: Record<string, string> = {
   "box-shadow": "0 0 0 4px rgba(140,155,255,0.35)",
 };
 
+/** Adds a style tag to the page; waits for DOMContentLoaded because init scripts run before the document has any elements. */
+function styleScript(css: string): string {
+  return `(function(){var add=function(){var s=document.createElement("style");s.setAttribute("data-pebble-fix","");s.textContent=${JSON.stringify(
+    css,
+  )};(document.head||document.documentElement).appendChild(s);};if(document.head)add();else document.addEventListener("DOMContentLoaded",add,{once:true});})();`;
+}
+
 /** The style/JS injected before every page load during a retest visit. */
 export function fixInitScript(finding: Finding): string {
   const selector = finding.selector ?? "";
   switch (finding.fix.kind) {
     case "remove":
-      return `(function(){var s=document.createElement("style");s.textContent=${JSON.stringify(
-        `${selector} { display: none !important; }`,
-      )};(document.head||document.documentElement).appendChild(s);})();`;
+      return styleScript(`${selector} { display: none !important; }`);
     case "stand-out":
-      return `(function(){var s=document.createElement("style");s.textContent=${JSON.stringify(
+      return styleScript(
         `${selector} { ${Object.entries(STAND_OUT_STYLE)
           .map(([k, v]) => `${k}: ${v} !important;`)
           .join(" ")} }`,
-      )};(document.head||document.documentElement).appendChild(s);})();`;
+      );
     case "reword": {
       const replacement = finding.fix.replacementText ?? finding.fix.text;
       return `(function(){
