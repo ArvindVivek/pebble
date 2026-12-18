@@ -8,43 +8,9 @@ import type { Finding, FixKind, Outcome } from "@/contracts/run";
 import { emit, saveCapture, type RunHandle } from "./store";
 import { goto, newPage, capture, VIEWPORTS } from "./browser";
 import { runVisit } from "./tester";
+import { fixInitScript } from "@/lib/fix-script";
 
-const ACCENT = "#8C9BFF";
-
-/** The style/JS injected before every page load during a retest visit. */
-export function fixInitScript(finding: Finding): string {
-  const selector = finding.selector ?? "";
-  switch (finding.fix.kind) {
-    case "remove":
-      return `(function(){var s=document.createElement("style");s.textContent=${JSON.stringify(
-        `${selector} { display: none !important; }`,
-      )};(document.head||document.documentElement).appendChild(s);})();`;
-    case "stand-out":
-      return `(function(){var s=document.createElement("style");s.textContent=${JSON.stringify(
-        `${selector} { font-size: 2em !important; font-weight: 700 !important; outline: 3px solid ${ACCENT} !important; background-color: rgba(140,155,255,0.22) !important; }`,
-      )};(document.head||document.documentElement).appendChild(s);})();`;
-    case "reword": {
-      const replacement = finding.fix.replacementText ?? finding.fix.text;
-      return `(function(){
-        var sel = ${JSON.stringify(selector)}, rep = ${JSON.stringify(replacement)};
-        var done = false;
-        var apply = function(){
-          var el = document.querySelector(sel);
-          if (el && el.textContent !== rep) { el.textContent = rep; }
-        };
-        var run = function(){
-          apply();
-          if (done) return; done = true;
-          new MutationObserver(apply).observe(document.documentElement, { childList: true, subtree: true });
-        };
-        if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", run, { once: true }); }
-        else { run(); }
-      })();`;
-    }
-    default:
-      return "";
-  }
-}
+export { fixInitScript };
 
 interface AppliedChange {
   rect: { x: number; y: number; w: number; h: number };

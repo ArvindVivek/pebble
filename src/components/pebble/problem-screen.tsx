@@ -3,9 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
+  Camera,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  Globe,
   Copy,
   EyeOff,
   Highlighter,
@@ -15,12 +19,15 @@ import {
   PenLine,
   Replace,
   SquarePlus,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import type { Annotation, FixKind, Outcome, Screen } from "@/contracts/run";
 import { sortedFindings, type RunState } from "@/lib/run-state";
 import { useRun } from "@/lib/use-run";
+import { demoSession } from "@/lib/demo-session";
 import { FixCompare } from "./FixCompare";
+import { LiveFrame } from "./LiveFrame";
 import { PebbleAvatar } from "./PebbleAvatar";
 import { RunHeader } from "./RunHeader";
 import { ScreenNode } from "./ScreenNode";
@@ -73,6 +80,11 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
   const reduced = useReducedMotion();
   const [position, setPosition] = useState(1);
   const [copied, setCopied] = useState(false);
+  const [view, setView] = useState<"shots" | "live">("shots");
+  const [liveFixed, setLiveFixed] = useState(true);
+
+  // Moving between problems replaces the page, so Back still returns to the map.
+  const goTo = (target: number) => router.replace(`/run/${runId}/problem/${target}`, { scroll: false });
 
   const findings = sortedFindings(state);
   const finding = findings.find((f) => f.index === index);
@@ -87,7 +99,7 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
         const next = findings.find((f) => f.index === index + delta);
         if (next) {
           e.preventDefault();
-          router.push(`/run/${runId}/problem/${next.index}`);
+          router.replace(`/run/${runId}/problem/${next.index}`, { scroll: false });
         }
       }
     };
@@ -171,6 +183,15 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
     }
   };
 
+  const at = findings.findIndex((f) => f.id === finding.id);
+  const prev = findings[at - 1];
+  const next = findings[at + 1];
+  // The demo site is served from our own origin, so its real pages can be opened and fixed in place.
+  const livePath = runId === "demo" && screen?.path.startsWith("/demo-target") ? screen.path : undefined;
+  const liveFixable = finding.fix.testable && ["remove", "reword", "stand-out"].includes(finding.fix.kind);
+  const demoCanTry = runId !== "demo" || demoSession().hasRecordedFix(finding.id);
+  const enter = reduced ? { opacity: 0 } : { opacity: 0, y: 10 };
+
   return (
     <div className="flex h-screen flex-col bg-canvas">
       <RunHeader
@@ -184,33 +205,239 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
       />
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        {/* Every problem, so moving between them is one click */}
+        <nav aria-label="Problems" className="hidden w-[272px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-surface p-3 xl:flex">
+          <span className="nums flex items-center justify-between px-2 pb-2 text-micro uppercase text-fg-3">
+            Problems found <span className="tabular-nums">{findings.length}</span>
+          </span>
+          {findings.map((f, i) => {
+            const active = f.id === finding.id;
+            const tried = state.fixes[f.id]?.verdict;
+            return (
+              <motion.button
+                key={f.id}
+                type="button"
+                onClick={() => goTo(f.index)}
+                initial={reduced ? { opacity: 0 } : { opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: Math.min(i * 0.03, 0.3), duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                aria-current={active ? "page" : undefined}
+                className={`relative flex items-start gap-2.5 rounded-card px-2.5 py-2 text-left transition-colors duration-[120ms] ${
+                  active ? "text-fg" : "text-fg-2 hover:bg-raised hover:text-fg"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="problem-active"
+                    className="absolute inset-0 rounded-card border border-line-strong bg-raised"
+                    transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                  />
+                )}
+                <span
+                  className={`nums relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${
+                    f.severity === "stuck" ? "bg-stuck/14 text-stuck" : "bg-slowed/14 text-slowed"
+                  }`}
+                >
+                  {f.index}
+                </span>
+                <span className="relative flex min-w-0 flex-col gap-0.5">
+                  <span className="clamp-2 text-label">{f.title}</span>
+                  <span className="nums flex items-center gap-1.5 text-caption text-fg-3">
+                    <Users size={11} strokeWidth={1.75} aria-hidden="true" />
+                    {f.testerIds.length}
+                    <span aria-hidden="true">·</span>
+                    {FIX_KIND[f.fix.kind].label}
+                    {tried && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className={tried === "helped" ? "text-through" : "text-fg-2"}>tried</span>
+                      </>
+                    )}
+                  </span>
+                </span>
+              </motion.button>
+            );
+          })}
+        </nav>
+
         {/* Before and after */}
-        <main className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
-          {before ? (
-            <FixCompare
-              before={before}
-              beforeAnnotations={finding.annotations}
-              after={fix?.after}
-              afterAnnotations={afterAnnotations}
-              testers={state.testers}
-              state={compareState}
-              position={position}
-              onPositionChange={setPosition}
-              autoWipe
-            />
-          ) : (
-            <Skeleton className="aspect-[16/10] w-full" />
-          )}
+        <main className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1 rounded-chip border border-line bg-surface p-1">
+              <button
+                type="button"
+                onClick={() => prev && goTo(prev.index)}
+                disabled={!prev}
+                aria-label="Previous problem"
+                className="flex h-7 w-7 items-center justify-center rounded-chip text-fg-2 transition-colors duration-[120ms] hover:bg-overlay hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent"
+              >
+                <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+              <span className="nums px-2 text-label text-fg">
+                Problem <span className="tabular-nums">{at + 1}</span> <span className="text-fg-3">of {findings.length}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => next && goTo(next.index)}
+                disabled={!next}
+                aria-label="Next problem"
+                className="flex h-7 w-7 items-center justify-center rounded-chip text-fg-2 transition-colors duration-[120ms] hover:bg-overlay hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent"
+              >
+                <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </div>
+            <span className="hidden text-caption text-fg-3 md:inline">or use the arrow keys</span>
+
+            {livePath && (
+              <div role="tablist" aria-label="How to view it" className="ml-auto flex items-center gap-1 rounded-chip border border-line bg-surface p-1">
+                {([
+                  ["shots", Camera, "What testers saw"],
+                  ["live", Globe, "Try the page yourself"],
+                ] as const).map(([key, Icon, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={view === key}
+                    onClick={() => setView(key)}
+                    className={`relative flex h-7 items-center gap-1.5 rounded-chip px-3 text-label transition-colors duration-[120ms] ${
+                      view === key ? "text-fg" : "text-fg-2 hover:text-fg"
+                    }`}
+                  >
+                    {view === key && (
+                      <motion.span layoutId="view-tab" className="absolute inset-0 rounded-chip bg-overlay" transition={{ type: "spring", stiffness: 500, damping: 40 }} />
+                    )}
+                    <Icon size={14} strokeWidth={1.75} className="relative" aria-hidden="true" />
+                    <span className="relative">{label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={`${finding.id}-${view}`}
+              initial={enter}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="flex flex-col gap-3"
+            >
+              {view === "live" && livePath ? (
+                <>
+                  {liveFixable && (
+                    <div className="flex items-center gap-3 text-label">
+                      <span className="text-fg-2">Show the page</span>
+                      <div className="flex items-center gap-1 rounded-chip border border-line bg-surface p-1">
+                        {([
+                          [false, "As it is now"],
+                          [true, "With the fix"],
+                        ] as const).map(([value, label]) => (
+                          <button
+                            key={label}
+                            type="button"
+                            aria-pressed={liveFixed === value}
+                            onClick={() => setLiveFixed(value)}
+                            className={`h-7 rounded-chip px-3 transition-colors duration-[120ms] ${
+                              liveFixed === value ? (value ? "bg-through/14 text-through" : "bg-overlay text-fg") : "text-fg-2 hover:text-fg"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <LiveFrame key={`${livePath}-${liveFixable && liveFixed}`} path={livePath} finding={finding} fixed={liveFixable && liveFixed} />
+                  {!liveFixable && (
+                    <p className="flex items-center gap-2 text-caption text-fg-3">
+                      <Lightbulb size={14} strokeWidth={1.75} aria-hidden="true" />
+                      This fix needs a person to build it, so the page is shown as it is now.
+                    </p>
+                  )}
+                </>
+              ) : before ? (
+                <FixCompare
+                  before={before}
+                  beforeAnnotations={finding.annotations}
+                  after={fix?.after}
+                  afterAnnotations={afterAnnotations}
+                  testers={state.testers}
+                  state={compareState}
+                  position={position}
+                  onPositionChange={setPosition}
+                  autoWipe
+                />
+              ) : (
+                <Skeleton className="aspect-[16/10] w-full" />
+              )}
+            </motion.div>
+          </AnimatePresence>
+
+          {/* The facts at a glance */}
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {[
+              { label: "Testers who hit it", value: `${finding.testerIds.length} of ${state.testerOrder.length}` },
+              { label: "How bad", value: finding.severity === "stuck" ? "They got stuck" : "It slowed them down" },
+              { label: "Page", value: screen?.title ?? screen?.path ?? "Unknown" },
+              { label: "Kind of fix", value: `${fixMeta.label}${finding.fix.testable ? "" : " (by hand)"}` },
+            ].map((tile, i) => (
+              <motion.div
+                key={`${finding.id}-${tile.label}`}
+                initial={enter}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.05 + i * 0.04, duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                className="flex flex-col gap-1 rounded-card border border-line bg-surface px-4 py-3"
+              >
+                <span className="text-micro uppercase text-fg-3">{tile.label}</span>
+                <span className="clamp-2 text-label text-fg">{tile.value}</span>
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Who these testers are and what they came to do */}
+          <div className="rounded-card border border-line bg-surface p-4">
+            <p className="pb-3 text-micro uppercase text-fg-3">What they came to do</p>
+            <div className="grid gap-3 md:grid-cols-2">
+              {finding.testerIds.map((id, i) => {
+                const tester = state.testers[id];
+                if (!tester) return null;
+                return (
+                  <motion.div
+                    key={`${finding.id}-goal-${id}`}
+                    initial={enter}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.12 + i * 0.05, duration: 0.24 }}
+                    className="flex items-start gap-3 rounded-card bg-raised px-3 py-2.5"
+                  >
+                    <PebbleAvatar seed={tester.seed} situations={tester.situations} size={28} />
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="clamp-2 text-label text-fg">{tester.role}</span>
+                      {tester.goal && <span className="clamp-2 text-caption text-fg-2">Wanted to {tester.goal.replace(/^./, (c) => c.toLowerCase())}</span>}
+                      {tester.castReason && <span className="clamp-2 text-caption text-fg-3">{tester.castReason}</span>}
+                    </span>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </div>
 
           {path.length > 1 && (
-            <div>
-              <p className="pb-2 text-micro uppercase text-fg-3">The steps that led here</p>
-              <div className="flex items-center gap-2">
+            <div className="rounded-card border border-line bg-surface p-4">
+              <p className="pb-3 text-micro uppercase text-fg-3">The steps that led here</p>
+              <div className="flex flex-wrap items-center gap-2">
                 {path.map((s, i) => (
-                  <span key={s.id} className="flex items-center gap-2">
-                    {i > 0 && <span className="h-px w-4 bg-line-strong" aria-hidden="true" />}
-                    <ScreenNode screen={s} width={96} visitors={[]} pins={[]} state="ready" />
-                  </span>
+                  <motion.span
+                    key={s.id}
+                    initial={enter}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.1 + i * 0.06, duration: 0.24 }}
+                    className="flex items-center gap-2"
+                  >
+                    {i > 0 && <ChevronRight size={14} className="text-fg-3" aria-hidden="true" />}
+                    <ScreenNode screen={s} width={144} visitors={[]} pins={[]} state="ready" />
+                  </motion.span>
                 ))}
               </div>
             </div>
@@ -219,43 +446,58 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
 
         {/* The problem, the fix, the verdict */}
         <aside className="flex w-full shrink-0 flex-col gap-5 overflow-y-auto border-line bg-surface p-5 lg:w-[380px] lg:border-l">
-          <div className="flex flex-col gap-2">
-            <span className="flex items-center gap-2">
-              <span className={`nums flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-semibold ${
-                finding.severity === "stuck" ? "bg-stuck/14 text-stuck" : "bg-slowed/14 text-slowed"
-              }`}>
-                {finding.index}
-              </span>
-              <span className="nums text-caption text-fg-3">{screen?.path}</span>
-            </span>
-            <h1 className="clamp-2 text-title">{finding.title}</h1>
-            <span className="flex items-center gap-2">
-              {/* Same wording as the problem card: who hit it, at what severity. */}
-              <span
-                className={`nums flex items-center gap-1.5 rounded-full px-3 py-1 text-label ${
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={finding.id}
+              initial={enter}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="flex flex-col gap-2"
+            >
+              <span className="flex items-center gap-2">
+                <span className={`nums flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-semibold ${
                   finding.severity === "stuck" ? "bg-stuck/14 text-stuck" : "bg-slowed/14 text-slowed"
-                }`}
-              >
-                {finding.testerIds.length} {finding.severity === "stuck" ? "stuck" : "slowed"} here
+                }`}>
+                  {finding.index}
+                </span>
+                <span className="nums text-caption text-fg-3">{screen?.path}</span>
               </span>
-            </span>
-          </div>
+              <h1 className="clamp-3 text-title">{finding.title}</h1>
+              <span className="flex items-center gap-2">
+                {/* Same wording as the problem card: who hit it, at what severity. */}
+                <span
+                  className={`nums flex items-center gap-1.5 rounded-full px-3 py-1 text-label ${
+                    finding.severity === "stuck" ? "bg-stuck/14 text-stuck" : "bg-slowed/14 text-slowed"
+                  }`}
+                >
+                  {finding.testerIds.length} {finding.severity === "stuck" ? "stuck" : "slowed"} here
+                </span>
+              </span>
+            </motion.div>
+          </AnimatePresence>
 
           <div className="flex flex-col gap-3">
             <Tip label="A place where a tester got stuck or slowed down.">
-              <span className="text-micro uppercase text-fg-3">Who hit it</span>
+              <span className="text-micro uppercase text-fg-3">Who hit it, in their words</span>
             </Tip>
-            {finding.testerIds.slice(0, 3).map((id) => (
-              <TesterCard
-                key={id}
-                tester={state.testers[id] ?? { id, seed: id, role: "Tester", goal: "", situations: ["new"], wave: 1, castReason: "" }}
-                status={state.testers[id]?.status ?? "queued"}
-                variant="quote"
-                quote={finding.quotes.find((q) => q.testerId === id)?.text}
-              />
+            {finding.testerIds.slice(0, 4).map((id, i) => (
+              <motion.div
+                key={`${finding.id}-${id}`}
+                initial={enter}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.06 + i * 0.05, duration: 0.24 }}
+              >
+                <TesterCard
+                  tester={state.testers[id] ?? { id, seed: id, role: "Tester", goal: "", situations: ["new"], wave: 1, castReason: "" }}
+                  status={state.testers[id]?.status ?? "queued"}
+                  variant="quote"
+                  quote={finding.quotes.find((q) => q.testerId === id)?.text}
+                />
+              </motion.div>
             ))}
-            {finding.testerIds.length > 3 && (
-              <span className="nums text-caption text-fg-3">+{finding.testerIds.length - 3} more</span>
+            {finding.testerIds.length > 4 && (
+              <span className="nums text-caption text-fg-3">+{finding.testerIds.length - 4} more</span>
             )}
           </div>
 
@@ -265,9 +507,14 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
               Suggested fix
             </span>
             <p className="text-body text-fg">{finding.fix.text}</p>
+            {finding.fix.replacementText && (
+              <p className="rounded-card border border-line bg-surface px-3 py-2 text-label text-fg-2">
+                New words: <span className="text-fg">&ldquo;{finding.fix.replacementText}&rdquo;</span>
+              </p>
+            )}
             {finding.fix.testable ? (
-              runId === "demo" && compareState === "idle" ? (
-                // The recorded demo cannot run new fixes; point to a run that can.
+              !demoCanTry && compareState === "idle" ? (
+                // No recording of this fix in the demo; point to a run that can try it.
                 <Link
                   href="/"
                   className="flex h-10 items-center justify-center gap-2 rounded-chip border border-line-strong px-4 text-label font-semibold text-fg transition-colors duration-[120ms] hover:bg-surface focus-visible:outline-offset-4"
@@ -275,24 +522,41 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
                   Start your own run to try this fix
                 </Link>
               ) : compareState === "idle" || compareState === "error" ? (
-                <button
+                <motion.button
                   type="button"
-                  onClick={() => tryFix(finding.id)}
+                  whileTap={reduced ? undefined : { scale: 0.97 }}
+                  onClick={() => {
+                    setView("shots");
+                    tryFix(finding.id);
+                  }}
                   className="flex h-10 items-center justify-center gap-2 rounded-chip bg-fg px-4 text-label font-semibold text-on-fill transition-opacity duration-[120ms] hover:opacity-90 focus-visible:outline-offset-4"
                 >
                   {compareState === "error" ? "Try again" : "Try this fix"}
-                </button>
+                </motion.button>
               ) : busy ? (
                 <span className="flex h-10 items-center justify-center gap-2 rounded-chip bg-fg px-4 text-label font-semibold text-on-fill opacity-80">
                   <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
-                  {compareState === "loading" ? "Starting…" : "Trying it on a copy…"}
+                  {compareState === "loading" ? "Starting…" : fix?.after ? "Sending the testers back…" : "Trying it on a copy…"}
                 </span>
               ) : null
             ) : (
               <span className="flex items-center gap-1.5 text-label text-fg-3">
                 <Lightbulb size={14} strokeWidth={1.75} aria-hidden="true" />
-                This one needs your hands — copy it below.
+                This one needs your hands. Copy it below.
               </span>
+            )}
+            {livePath && liveFixable && view === "shots" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLiveFixed(true);
+                  setView("live");
+                }}
+                className="flex items-center justify-center gap-1.5 text-label text-fg-2 transition-colors duration-[120ms] hover:text-fg"
+              >
+                <Globe size={14} strokeWidth={1.75} aria-hidden="true" />
+                Click through the fixed page
+              </button>
             )}
           </div>
 
