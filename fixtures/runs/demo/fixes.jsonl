@@ -1,9 +1,31 @@
-{"t":"fix.applying","at":275646,"findingId":"f3b883121"}
-{"t":"fix.applied","at":279968,"after":{"src":"/api/runs/demo/captures/fix-f3b883121.png","src2x":"/api/runs/demo/captures/fix-f3b883121.png","width":1280,"device":"desktop","height":800},"changed":{"h":0.0619921875,"w":0.14111328125,"x":0.05,"y":0.48623046875},"findingId":"f3b883121"}
-{"t":"retest.result","at":296570,"seen":[],"after":"stuck","before":"stuck","cleared":true,"testerId":"w1-4","findingId":"f3b883121"}
-{"t":"retest.result","at":336774,"seen":["Faint trial button not recognised as clickable","Pale 'Book a free trial' button, not clickable","'Book a free trial' button looks disabled and faint"],"after":"stuck","before":"stuck","cleared":false,"testerId":"w2-4","findingId":"f3b883121"}
-{"t":"fix.verdict","at":336775,"total":2,"cleared":1,"through":0,"verdict":"helped","findingId":"f3b883121"}
-{"t":"fix.applying","at":349935,"findingId":"f503eefe6"}
-{"t":"fix.applied","at":354088,"after":{"src":"/api/runs/demo/captures/fix-f503eefe6.png","src2x":"/api/runs/demo/captures/fix-f503eefe6.png","width":1280,"device":"desktop","height":800},"changed":{"h":0.10798828125,"w":0.40625,"x":0.05,"y":0.3407421875},"findingId":"f503eefe6"}
-{"t":"retest.result","at":367721,"seen":["Greyed-out 'Book a free trial' button","Unexplained level code on lesson card"],"after":"stuck","before":"stuck","cleared":true,"testerId":"w2-2","findingId":"f503eefe6"}
-{"t":"fix.verdict","at":367721,"total":1,"cleared":1,"through":0,"verdict":"helped","findingId":"f503eefe6"}
+{"t":"fix.applying","findingId":"f3b883121","at":88553}
+{"t":"fix.applied","findingId":"f3b883121","after":{"src":"/api/runs/demo/captures/fix-f3b883121.png","src2x":"/api/runs/demo/captures/fix-f3b883121.png","width":1280,"height":800,"device":"desktop"},"changed":{"x":0.05,"y":0.48623046875,"w":0.1321044921875,"h":0.0619921875},"at":88723}
+{"t":"retest.result","findingId":"f3b883121","testerId":"w1-4","before":"stuck","after":"stuck","cleared":true,"seen":["Book a free trial button looks disabled"],"at":99449}
+{"t":"retest.result","findingId":"f3b883121","testerId":"w2-4","before":"stuck","after":"stuck","cleared":true,"seen":["Pale 'Book a free trial' button washes out in sunlight","Booking button looks disabled and faint","'Book a free trial' button looks disabled and isn't click-t"],"at":113358}
+{"t":"fix.verdict","findingId":"f3b883121","verdict":"helped","through":0,"total":2,"cleared":2,"at":113359}
+{"t":"fix.applying","findingId":"f95d23b74","at":113359}
+{"t":"fix.applied","findingId":"f95d23b74","after":{"src":"/api/runs/demo/captures/fix-f95d23b74.png","src2x":"/api/runs/demo/captures/fix-f95d23b74.png","width":390,"height":844,"device":"phone"},"changed":{"x":0.046153846153846156,"y":0.3495075533175355,"w":0.9076923076923077,"h":0.042172689573459717},"at":113515}
+{"t":"retest.result","findingId":"f95d23b74","testerId":"w1-1","before":"stuck","after":"stuck","cleared":true,"seen":["Slot times don't convert after entering timezone offset","Class sizes not visible on booking form"],"at":146904}
+{"t":"retest.result","findingId":"f95d23b74","testerId":"w2-1","before":"stuck","after":"stuck","cleared":true,"seen":["Form makes me work out my UTC offset","Booking form hides group size"],"at":162313}
+{"t":"fix.verdict","findingId":"f95d23b74","verdict":"helped","through":0,"total":2,"cleared":2,"at":162313}
+{"t":"fix.applying","findingId":"f40eafc1f","at":162313}
+{"t":"fix.applied","findingId":"f40eafc1f","after":{"src":"/api/runs/demo/captures/fix-f40eafc1f.png","src2x":"/api/runs/demo/captures/fix-f40eafc1f.png","width":390,"height":844,"device":"phone"},"changed":{"x":0.1,"y":0.33545616113744076,"w":0.8,"h":0.042172689573459717},"at":162484}
+{"t":"retest.result","findingId":"f40eafc1f","testerId":"w1-1","before":"stuck","after":"stuck","cleared":true,"seen":["Times shown in UTC with offset field","Times shown in UTC, I must know my offset"],"at":183486}
+{"t":"retest.result","findingId":"f40eafc1f","testerId":"w2-1","before":"stuck","after":"stuck","cleared":true,"seen":["'Book a free trial' button looks disabled"],"at":190585}
+{"t":"fix.verdict","findingId":"f40eafc1f","verdict":"helped","through":0,"total":2,"cleared":2,"at":190585}
+{"t":"fix.applying","findingId":"f8be79f01","at":190585}
+{"t":"fix.applied","findingId":"f8be79f01","after":{"src":"/api/runs/demo/captures/fix-f8be79f01.png","src2x":"/api/runs/demo/captures/fix-f8be79f01.png","width":390,"height":844,"device":"phone"},"changed":{"x":0.1,"y":0.3416210011848341,"w":0.8,"h":0.052132701421800945},"at":190740}
+{"t":"retest.result","findingId":"f8be79f01","testerId":"w1-1","before":"stuck","after":"stuck","cleared":true,"seen":["'Book a free trial' button looks disabled"],"at":202161}
+{"t":"fix.verdict","findingId":"f8be79f01","verdict":"helped","through":0,"total":1,"cleared":1,"at":202162}
+{"t":"fix.applying","findingId":"ff0415a39","at":202162}
+{"t":"fix.applied","findingId":"ff0415a39","after":{"src":"/api/runs/demo/captures/fix-ff0415a39.png","src2x":"/api/runs/demo/captures/fix-ff0415a39.png","width":390,"height":844,"device":"phone"},"changed":{"x":0.1,"y":0.37438906990521326,"w":0.8,"h":0.030324348341232227},"at":202308}
+{"t":"retest.result","findingId":"ff0415a39","testerId":"w1-1","before":"stuck","after":"stuck","cleared":true,"seen":[],"at":219255}
+{"t":"fix.verdict","findingId":"ff0415a39","verdict":"helped","through":0,"total":1,"cleared":1,"at":219255}
+{"t":"fix.applying","findingId":"f503eefe6","at":219256}
+{"t":"fix.applied","findingId":"f503eefe6","after":{"src":"/api/runs/demo/captures/fix-f503eefe6.png","src2x":"/api/runs/demo/captures/fix-f503eefe6.png","width":1280,"height":800,"device":"desktop"},"changed":{"x":0.05,"y":0.3407421875,"w":0.40625,"h":0.10798828125},"at":219429}
+{"t":"retest.result","findingId":"f503eefe6","testerId":"w2-2","before":"stuck","after":"stuck","cleared":true,"seen":["Book a free trial button looks disabled"],"at":227648}
+{"t":"fix.verdict","findingId":"f503eefe6","verdict":"helped","through":0,"total":1,"cleared":1,"at":227648}
+{"t":"fix.applying","findingId":"f1be4fae","at":227648}
+{"t":"fix.applied","findingId":"f1be4fae","after":{"src":"/api/runs/demo/captures/fix-f1be4fae.png","src2x":"/api/runs/demo/captures/fix-f1be4fae.png","width":1280,"height":800,"device":"desktop"},"changed":{"x":0.07265625,"y":0.30037109375,"w":0.1794189453125,"h":0.02798828125},"at":227867}
+{"t":"retest.result","findingId":"f1be4fae","testerId":"w2-2","before":"stuck","after":"stuck","cleared":true,"seen":["Unexplained jargon 'ELO-gated cohort'","Main booking button looks disabled","UTC offset and UTC times assume knowledge I lack"],"at":255708}
+{"t":"fix.verdict","findingId":"f1be4fae","verdict":"helped","through":0,"total":1,"cleared":1,"at":255708}
