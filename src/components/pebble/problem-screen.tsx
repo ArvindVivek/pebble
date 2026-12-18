@@ -110,7 +110,6 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
   const { state, connection, fixPending, tryFix } = useRun(runId, { instant: runId === "sample" || runId === "demo" });
   const router = useRouter();
   const reduced = useReducedMotion();
-  const [position, setPosition] = useState(1);
   const [copied, setCopied] = useState(false);
   const [view, setView] = useState<"shots" | "live">("shots");
   const [liveFixed, setLiveFixed] = useState(true);
@@ -118,7 +117,6 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
 
   // Moving between problems replaces the page, so Back still returns to the map.
   const goTo = (target: number) => {
-    setPosition(1);
     router.replace(`/run/${runId}/problem/${target}`, { scroll: false });
   };
 
@@ -139,7 +137,6 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
       const next = findings.find((f) => f.index === index + delta);
       if (next) {
         e.preventDefault();
-        setPosition(1);
         router.replace(`/run/${runId}/problem/${next.index}`, { scroll: false });
       }
     };
@@ -161,14 +158,6 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
     : fixPending === finding.id
       ? "loading"
       : (fix?.state ?? "idle");
-
-  // The capture splits as soon as the fix is being applied.
-  useEffect(() => {
-    if (compareState === "applying" && position >= 0.99) {
-      const t = window.setTimeout(() => setPosition(0.5), 160);
-      return () => window.clearTimeout(t);
-    }
-  }, [compareState, position]);
 
   const afterAnnotations: Annotation[] | undefined = fix?.changed
     ? [{ id: "changed", kind: "box", rect: fix.changed }]
@@ -256,10 +245,11 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
         onStop={() => router.push(`/run/${runId}`)}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      {/* Narrow screens scroll as one page; wide ones scroll each column on its own. */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
         {/* Every problem, so moving between them is one click */}
-        <nav aria-label="Problems" className="hidden w-[272px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-surface p-3 xl:flex">
-          <span className="nums flex items-center justify-between px-2 pb-2 text-micro uppercase text-fg-3">
+        <nav aria-label="Problems" className="hidden w-[68px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-surface p-3 xl:flex 2xl:w-[272px]">
+          <span className="nums hidden items-center justify-between px-2 pb-2 text-micro uppercase text-fg-3 2xl:flex">
             Problems found <span className="tabular-nums">{findings.length}</span>
           </span>
           {findings.map((f, i) => {
@@ -270,6 +260,7 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
                 key={f.id}
                 type="button"
                 onClick={() => goTo(f.index)}
+                title={f.title}
                 initial={reduced ? { opacity: 0 } : { opacity: 0, x: -8 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: Math.min(i * 0.03, 0.3), duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
@@ -292,7 +283,7 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
                 >
                   {f.index}
                 </span>
-                <span className="relative flex min-w-0 flex-col gap-0.5">
+                <span className="relative hidden min-w-0 flex-col gap-0.5 2xl:flex">
                   <span className="clamp-2 text-label">{f.title}</span>
                   <span className="nums flex items-center gap-1.5 text-caption text-fg-3">
                     <Users size={11} strokeWidth={1.75} aria-hidden="true" />
@@ -313,7 +304,7 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
         </nav>
 
         {/* Before and after */}
-        <main className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
+        <main className="flex min-w-0 shrink-0 flex-col gap-4 p-5 lg:flex-1 lg:shrink lg:overflow-y-auto">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1 rounded-chip border border-line bg-surface p-1">
               <button
@@ -433,9 +424,6 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
                   afterAnnotations={afterAnnotations}
                   testers={state.testers}
                   state={compareState}
-                  position={position}
-                  onPositionChange={setPosition}
-                  autoWipe
                 />
               ) : (
                 <Skeleton className="aspect-[16/10] w-full" />
@@ -513,7 +501,7 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
         </main>
 
         {/* The problem, the fix, the verdict */}
-        <aside className="flex w-full shrink-0 flex-col gap-5 overflow-y-auto border-line bg-surface p-5 lg:w-[380px] lg:border-l">
+        <aside className="flex w-full shrink-0 flex-col gap-5 border-line lg:overflow-y-auto bg-surface p-5 lg:w-[360px] lg:border-l">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={finding.id}

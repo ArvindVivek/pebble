@@ -90,7 +90,6 @@ export interface AnnotationLayerProps {
   testers: Record<string, Tester>;
   tone: "problem" | "fixed";
   activeId?: string;
-  spotlight?: boolean;
   onSelect?: (id: string) => void;
 }
 
@@ -101,9 +100,6 @@ export interface FixCompareProps {
   afterAnnotations?: Annotation[];
   testers: Record<string, Tester>;
   state: "loading" | "idle" | "applying" | "ready" | "untestable" | "error";
-  position: number;
-  onPositionChange: (p: number) => void;
-  autoWipe?: boolean;
 }
 
 export type VerdictBadgeProps =

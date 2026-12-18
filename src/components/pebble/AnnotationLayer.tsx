@@ -13,25 +13,17 @@ const STATUS_COLOR = {
 /**
  * Absolutely fills its capture. Boxes are 2px outlines in the status color
  * with a numbered tag; taps are rings with a cross; notes are quotes on
- * annotation pills with the tester's pebble. With spotlight, everything
- * outside the active box dims to 35%.
+ * annotation pills with the tester's pebble.
  */
-export function AnnotationLayer({ capture, annotations, testers, tone, activeId, spotlight, onSelect }: AnnotationLayerProps) {
+export function AnnotationLayer({ capture, annotations, testers, tone, activeId, onSelect }: AnnotationLayerProps) {
   const reduced = useReducedMotion();
   const color = STATUS_COLOR[tone];
   const boxes = annotations.filter((a) => a.kind === "box");
-  const activeBox = boxes.find((b) => b.id === activeId) ?? boxes[0];
   const w = capture.width;
   const h = capture.height;
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      {spotlight && activeBox && (
-        <div className="absolute inset-0 bg-[#08090A] opacity-35" aria-hidden="true"
-          style={{ clipPath: `polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${activeBox.rect.x * 100}% ${activeBox.rect.y * 100}%, ${activeBox.rect.x * 100}% ${(activeBox.rect.y + activeBox.rect.h) * 100}%, ${(activeBox.rect.x + activeBox.rect.w) * 100}% ${(activeBox.rect.y + activeBox.rect.h) * 100}%, ${(activeBox.rect.x + activeBox.rect.w) * 100}% ${activeBox.rect.y * 100}%, ${activeBox.rect.x * 100}% ${activeBox.rect.y * 100}%)` }}
-        />
-      )}
-
       <svg viewBox={`0 0 ${w} ${h}`} className="absolute inset-0 h-full w-full" preserveAspectRatio="none" aria-hidden="true">
         {boxes.map((a) => (
           <motion.rect
@@ -72,7 +64,9 @@ export function AnnotationLayer({ capture, annotations, testers, tone, activeId,
             className={`annotation-pill absolute flex items-center justify-center rounded-chip px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white ${a.index === undefined ? "font-sans" : "nums"}`}
             style={{
               left: `calc(${a.rect.x * 100}% - 1px)`,
-              top: `calc(${a.rect.y * 100}% - 22px)`,
+              // A box at the very top keeps its tag inside the frame instead of cut off above it.
+              top: a.rect.y < 0.05 ? `calc(${a.rect.y * 100}% + 4px)` : `calc(${a.rect.y * 100}% - 22px)`,
+              ...(a.rect.y < 0.05 ? { left: `calc(${a.rect.x * 100}% + 4px)` } : {}),
               ...(a.index === undefined ? { color: "var(--color-through)" } : {}),
             }}
           >

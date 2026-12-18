@@ -1,196 +1,116 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { ChevronsLeftRight, Lightbulb, TriangleAlert } from "lucide-react";
+import { Lightbulb, LoaderCircle, MousePointerClick, TriangleAlert } from "lucide-react";
+import type { ReactNode } from "react";
 import { AnnotationLayer } from "./AnnotationLayer";
-import { BrowserFrame } from "./TesterCard";
+import { DeviceFrame } from "./DeviceFrame";
 import { Skeleton } from "./Skeleton";
 import { useDecodedCapture } from "./use-decoded";
+import type { Capture } from "@/contracts/run";
 import type { FixCompareProps } from "./types";
 
-const WIPE_MS = 900;
-const smooth = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2;
+// A framed phone is about 2.32 times as tall as it is wide: this keeps both phones on one screen with the controls above.
+const PHONE_SIZE = { maxWidth: "min(340px, calc((100vh - 230px) / 2.32))" };
 
-/** New wipe position for a key press, or null when the key is not a slider key. */
-export function sliderKeyPosition(key: string, position: number): number | null {
-  const step = key === "ArrowLeft" || key === "ArrowDown" ? -0.05 : key === "ArrowRight" || key === "ArrowUp" ? 0.05 : 0;
-  if (step !== 0) return Math.min(Math.max(position + step, 0), 1);
-  if (key === "Home") return 0;
-  if (key === "End") return 1;
-  return null;
-}
+export type AfterSlot = "prompt" | "working" | "ready" | "idea" | "error";
 
-/** Wipe position (0-1) for a pointer at clientX over a frame, or null if the frame has no width. */
-export function positionFromClientX(clientX: number, left: number, width: number): number | null {
-  if (!Number.isFinite(width) || width <= 0) return null;
-  const p = Math.min(Math.max((clientX - left) / width, 0), 1);
-  return Math.round(p * 100) / 100;
+/** What the After screen shows for a compare state: a prompt, a loader, the fixed copy, or why there is none. */
+export function afterSlot(state: FixCompareProps["state"], hasAfter: boolean): AfterSlot {
+  if (state === "ready") return hasAfter ? "ready" : "working";
+  if (state === "applying" || state === "loading") return "working";
+  if (state === "untestable") return "idea";
+  if (state === "error") return "error";
+  return "prompt";
 }
 
 /**
- * The before and after wipe. Before is the whole capture until a fix exists;
- * when the after capture lands it wipes in from the right and rests at 50%.
- * The handle is a real slider: arrow keys move 5%.
+ * Before and after, side by side in the device the testers used: two iPhones for a
+ * phone problem, two laptops for a desktop one. Labels sit above the frames so
+ * nothing covers the page itself.
  */
-export function FixCompare({
-  before, beforeAnnotations, after, afterAnnotations, testers, state, position, onPositionChange, autoWipe,
-}: FixCompareProps) {
+export function FixCompare({ before, beforeAnnotations, after, afterAnnotations, testers, state }: FixCompareProps) {
   const reduced = useReducedMotion();
   const shownAfter = useDecodedCapture(after);
-  const frameRef = useRef<HTMLDivElement>(null);
-  const [dragging, setDragging] = useState(false);
-  const wiped = useRef(false);
-  const positionRef = useRef(position);
-
-  useEffect(() => {
-    positionRef.current = position;
-  }, [position]);
-
-  // autoWipe: play the wipe once when the after capture arrives.
-  useEffect(() => {
-    if (!autoWipe || !shownAfter || wiped.current) return;
-    wiped.current = true;
-    if (reduced) {
-      onPositionChange(0.5);
-      return;
-    }
-    const start = performance.now();
-    const from = positionRef.current < 1 ? positionRef.current : 1;
-    let raf = 0;
-    const step = (now: number) => {
-      const t = Math.min((now - start) / WIPE_MS, 1);
-      onPositionChange(from + (0.5 - from) * smooth(t));
-      if (t < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [autoWipe, shownAfter, onPositionChange, reduced]);
-
-  const setFromClientX = (clientX: number) => {
-    const rect = frameRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const next = positionFromClientX(clientX, rect.left, rect.width);
-    if (next !== null) onPositionChange(next);
-  };
-
-  const onKeyDown = (e: ReactKeyboardEvent) => {
-    const next = sliderKeyPosition(e.key, position);
-    if (next !== null) {
-      e.preventDefault();
-      onPositionChange(next);
-    }
-  };
-
-  const showAfterHalf = state === "applying" || (state === "ready" && Boolean(shownAfter));
-  const clip = `inset(0 0 0 ${position * 100}%)`;
+  const slot = afterSlot(state, Boolean(shownAfter));
+  const phone = before.device === "phone";
+  // The problem's title is already beside the shots, so only the box and its number go on the page.
+  const boxes = beforeAnnotations.filter((a) => a.kind !== "note");
 
   return (
-    <div className="relative">
-      {/* A phone frame shown full width would be taller than the screen. */}
-      <BrowserFrame capture={before} className={before.device === "phone" ? "mx-auto w-full max-w-[360px]" : ""}>
-        <div ref={frameRef} className="absolute inset-0 select-none">
-          {/* Before */}
-          <div className="absolute inset-0" style={{ clipPath: `inset(0 ${showAfterHalf ? `${(1 - position) * 100}%` : "0"} 0 0)` }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={before.src} srcSet={`${before.src} 1x, ${before.src2x} 2x`}
-              width={before.width} height={before.height}
-              alt="The captured screen before the fix"
-              className="h-full w-full object-cover object-top"
-              draggable="false"
-            />
-            {state !== "loading" && (
-              <AnnotationLayer capture={before} annotations={beforeAnnotations} testers={testers} tone="problem" spotlight />
-            )}
-          </div>
+    <div className={`grid grid-cols-2 ${phone ? "gap-3 sm:gap-6 xl:gap-10" : "gap-3 sm:gap-4 xl:gap-6"} ${phone ? "mx-auto w-full max-w-[760px]" : ""}`}>
+      <Column label="Before" detail="What the testers saw" tone="problem" phone={phone}>
+        <DeviceFrame capture={before} className={phone ? "mx-auto w-full" : ""} style={phone ? PHONE_SIZE : undefined}>
+          <Shot capture={before} alt="The captured screen before the fix" />
+          {state !== "loading" && <AnnotationLayer capture={before} annotations={boxes} testers={testers} tone="problem" />}
+        </DeviceFrame>
+      </Column>
 
-          {/* After */}
-          {showAfterHalf && (
-            <motion.div
-              className="absolute inset-0"
-              style={{ clipPath: clip }}
-              initial={false}
-              animate={{ opacity: 1 }}
-            >
-              {shownAfter && state === "ready" ? (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={shownAfter.src} srcSet={`${shownAfter.src} 1x, ${shownAfter.src2x} 2x`}
-                    width={shownAfter.width} height={shownAfter.height}
-                    alt="The same screen with the fix applied"
-                    className="h-full w-full object-cover object-top"
-                    draggable="false"
-                  />
-                  <AnnotationLayer
-                    capture={shownAfter}
-                    annotations={afterAnnotations ?? []}
-                    testers={testers}
-                    tone="fixed"
-                  />
-                </>
-              ) : (
-                <div className="absolute inset-0 p-1">
-                  <Skeleton className="h-full w-full rounded-md" />
-                </div>
-              )}
+      <Column label="After" detail={slot === "ready" ? "The same screen with the fix" : "With the fix"} tone="fixed" phone={phone}>
+        <DeviceFrame capture={shownAfter ?? before} className={phone ? "mx-auto w-full" : ""} style={phone ? PHONE_SIZE : undefined}>
+          {slot === "ready" && shownAfter ? (
+            <motion.div className="absolute inset-0" initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 1.01 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
+              <Shot capture={shownAfter} alt="The same screen with the fix applied" />
+              <AnnotationLayer capture={shownAfter} annotations={afterAnnotations ?? []} testers={testers} tone="fixed" />
             </motion.div>
+          ) : (
+            <Waiting slot={slot} before={before} />
           )}
+        </DeviceFrame>
+      </Column>
+    </div>
+  );
+}
 
-          {/* Tags */}
-          <span className="annotation-pill absolute left-3 top-3 z-20 rounded-full px-2.5 py-1 text-micro font-semibold uppercase tracking-wider text-white">
-            {state === "applying" || state === "ready" ? "Before" : "Captured"}
-          </span>
-          {showAfterHalf && (
-            <span className="annotation-pill absolute right-3 top-3 z-20 rounded-full px-2.5 py-1 text-micro font-semibold uppercase tracking-wider text-white">
-              After
-            </span>
-          )}
-          {state === "untestable" && (
-            <span className="annotation-pill absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 text-label text-white">
-              <Lightbulb size={14} aria-hidden="true" />
-              Idea, not tested
-            </span>
-          )}
-          {state === "error" && (
-            <span className="annotation-pill absolute bottom-3 left-1/2 z-20 flex max-w-[86%] -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 text-label text-white">
-              <TriangleAlert size={14} style={{ color: "var(--color-slowed)" }} aria-hidden="true" />
-              We could not try this change on a copy. The suggestion still stands.
-            </span>
-          )}
+function Column({ label, detail, tone, phone, children }: { label: string; detail: string; tone: "problem" | "fixed"; phone: boolean; children: ReactNode }) {
+  return (
+    <div className={`flex min-w-0 flex-col gap-3 ${phone ? "items-center" : ""}`}>
+      <span className="flex items-center gap-2">
+        <span className={`block h-2 w-2 rounded-full ${tone === "problem" ? "bg-stuck" : "bg-through"}`} aria-hidden="true" />
+        <span className="text-label font-semibold text-fg">{label}</span>
+        <span className="hidden text-caption text-fg-3 sm:inline">{detail}</span>
+      </span>
+      {children}
+    </div>
+  );
+}
 
-          {/* The wipe handle */}
-          {showAfterHalf && (
-            <>
-              <div className="pointer-events-none absolute inset-y-0 z-20 w-px bg-white/90" style={{ left: `${position * 100}%` }} aria-hidden="true" />
-              <div
-                role="slider"
-                tabIndex={0}
-                aria-label="Before and after wipe"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(position * 100)}
-                aria-valuetext={`${Math.round(position * 100)}% before`}
-                onKeyDown={onKeyDown}
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  setDragging(true);
-                  (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-                }}
-                onPointerMove={(e) => dragging && setFromClientX(e.clientX)}
-                onPointerUp={() => setDragging(false)}
-                onPointerCancel={() => setDragging(false)}
-                onLostPointerCapture={() => setDragging(false)}
-                className="absolute top-1/2 z-30 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 cursor-col-resize items-center justify-center rounded-full border border-line-strong bg-raised text-fg shadow-lift transition-transform duration-[120ms] hover:scale-110"
-                style={{ left: `${position * 100}%` }}
-              >
-                <ChevronsLeftRight size={16} strokeWidth={1.75} aria-hidden="true" />
-              </div>
-            </>
-          )}
-        </div>
-      </BrowserFrame>
+function Shot({ capture, alt }: { capture: Capture; alt: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={capture.src}
+      srcSet={`${capture.src} 1x, ${capture.src2x} 2x`}
+      width={capture.width}
+      height={capture.height}
+      alt={alt}
+      className="absolute inset-0 h-full w-full object-cover object-top"
+      draggable="false"
+    />
+  );
+}
+
+/** The After screen before there is an After: a faded copy of the page with what to do or what is happening. */
+function Waiting({ slot, before }: { slot: AfterSlot; before: Capture }) {
+  const message =
+    slot === "working"
+      ? { icon: <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />, text: "Trying it on a copy of the page…" }
+      : slot === "idea"
+        ? { icon: <Lightbulb size={18} aria-hidden="true" />, text: "This one is an idea we could not try on a copy." }
+        : slot === "error"
+          ? { icon: <TriangleAlert size={18} style={{ color: "var(--color-slowed)" }} aria-hidden="true" />, text: "We could not try this change on a copy. The suggestion still stands." }
+          : { icon: <MousePointerClick size={18} aria-hidden="true" />, text: "Press Try this fix and the fixed page shows up here." };
+  return (
+    <div className="absolute inset-0">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={before.src} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-top opacity-25 blur-[2px] grayscale" />
+      {slot === "working" && <Skeleton className="absolute inset-0 rounded-none opacity-60" />}
+      <div className="absolute inset-0 flex items-center justify-center p-6">
+        <span className="flex max-w-[260px] flex-col items-center gap-2 rounded-card bg-[#111214]/90 px-4 py-3 text-center text-label text-white shadow-lift">
+          {message.icon}
+          {message.text}
+        </span>
+      </div>
     </div>
   );
 }
