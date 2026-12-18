@@ -185,6 +185,7 @@ export function MapScreen({ state, runId }: { state: RunState; runId: string }) 
                         verdict: state.fixes[f.id].verdict!,
                         through: state.fixes[f.id].through ?? 0,
                         total: state.fixes[f.id].total ?? 0,
+                        cleared: state.fixes[f.id].cleared,
                       }
                     : undefined
                 }

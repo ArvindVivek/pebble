@@ -4,13 +4,25 @@
  * testers back for a second visit with the change injected on every page load.
  * Untestable kinds get an immediate "untested" verdict.
  */
-import type { Finding, FixKind, Outcome } from "@/contracts/run";
+import type { Finding, FixKind, Outcome, Verdict } from "@/contracts/run";
 import { emit, saveCapture, type RunHandle } from "./store";
 import { goto, newPage, capture, VIEWPORTS } from "./browser";
 import { runVisit } from "./tester";
+import { sameProblem } from "./findings";
 import { STAND_OUT_STYLE, fixInitScript } from "@/lib/fix-script";
 
 export { fixInitScript };
+
+const RANK: Record<Outcome, number> = { stuck: 0, slowed: 1, through: 2 };
+
+export function decideVerdict(
+  rows: { before: Outcome; after: Outcome; cleared: boolean }[],
+): Verdict {
+  if (rows.some((r) => RANK[r.after] < RANK[r.before])) return "worse";
+  const cleared = rows.filter((r) => r.cleared).length;
+  if (cleared * 2 >= rows.length && cleared > 0) return "helped";
+  return "no-difference";
+}
 
 interface AppliedChange {
   rect: { x: number; y: number; w: number; h: number };
@@ -91,33 +103,37 @@ export async function applyFix(handle: RunHandle, findingId: string): Promise<vo
       before[testerId] = handle.testerOutcomes.get(testerId) ?? "stuck";
     }
     const afterOutcomes: Record<string, Outcome> = {};
+    const rows: { before: Outcome; after: Outcome; cleared: boolean }[] = [];
     for (const testerId of finding.testerIds) {
       const tester = handle.testers.get(testerId);
       if (!tester) continue;
       // Sequential: the verdict pebbles are meant to flip one by one.
       const result = await runVisit({ handle, tester, initScript, quiet: true });
       const afterOutcome: Outcome = result.outcome === "left" ? before[testerId] : result.outcome;
+      const cleared =
+        result.outcome !== "left" && !result.problems.some((p) => sameProblem(p, finding));
       afterOutcomes[testerId] = afterOutcome;
+      rows.push({ before: before[testerId], after: afterOutcome, cleared });
       emit(handle, {
         t: "retest.result",
         findingId,
         testerId,
         before: before[testerId],
         after: afterOutcome,
+        cleared,
       });
     }
 
     const ids = Object.keys(afterOutcomes);
-    const throughBefore = ids.filter((id) => before[id] === "through").length;
     const throughAfter = ids.filter((id) => afterOutcomes[id] === "through").length;
-    const verdict =
-      throughAfter > throughBefore ? "helped" : throughAfter < throughBefore ? "worse" : "no-difference";
+    const verdict = decideVerdict(rows);
     emit(handle, {
       t: "fix.verdict",
       findingId,
       verdict,
       through: throughAfter,
       total: finding.testerIds.length,
+      cleared: rows.filter((r) => r.cleared).length,
     });
   } catch (err) {
     console.error(`[pebble] fix ${findingId} on run ${handle.id} failed:`, err);

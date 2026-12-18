@@ -241,6 +241,7 @@ export interface VisitResult {
   end: VisitEnd;
   steps: number;
   surprises: number;
+  problems: { screenId: string; title: string; selector?: string }[];
 }
 
 export async function runVisit(opts: VisitOptions): Promise<VisitResult> {
@@ -251,6 +252,7 @@ export async function runVisit(opts: VisitOptions): Promise<VisitResult> {
   let surprises = 0;
   let end: VisitEnd = "steps";
   const summaries: string[] = [];
+  const problems: VisitResult["problems"] = [];
 
   try {
     browser = await newPage(tester.situations, opts.initScript);
@@ -339,23 +341,31 @@ export async function runVisit(opts: VisitOptions): Promise<VisitResult> {
         });
       }
 
-      if (answer.problem && !quiet) {
+      if (answer.problem) {
         const pMark = answer.problem.target ? marks[answer.problem.target - 1] : mark;
-        const report: ProblemReport = {
-          screenId: prevScreenId ?? screenIdOf(page.url()),
+        const screenId = prevScreenId ?? screenIdOf(page.url());
+        problems.push({
+          screenId,
           title: answer.problem.title,
-          severity: answer.problem.severity,
-          testerId: tester.id,
-          ...(pMark ? { selector: pMark.selector, rect: pMark.rect } : {}),
-          ...(pointer ? { pointer: { x: pointer.x, y: pointer.y } } : {}),
-          quote: answer.problem.quote,
-          fixKind: answer.problem.fixKind,
-          fixText: answer.problem.fixText,
-          ...(answer.problem.replacementText ? { replacementText: answer.problem.replacementText } : {}),
-          ...(frameCapture ? { view: { capture: frameCapture, scrollY, situations: [...tester.situations] } } : {}),
-        };
-        const { finding } = handle.findings.upsert(report);
-        emit(handle, { t: "problem.upsert", finding });
+          ...(pMark ? { selector: pMark.selector } : {}),
+        });
+        if (!quiet) {
+          const report: ProblemReport = {
+            screenId,
+            title: answer.problem.title,
+            severity: answer.problem.severity,
+            testerId: tester.id,
+            ...(pMark ? { selector: pMark.selector, rect: pMark.rect } : {}),
+            ...(pointer ? { pointer: { x: pointer.x, y: pointer.y } } : {}),
+            quote: answer.problem.quote,
+            fixKind: answer.problem.fixKind,
+            fixText: answer.problem.fixText,
+            ...(answer.problem.replacementText ? { replacementText: answer.problem.replacementText } : {}),
+            ...(frameCapture ? { view: { capture: frameCapture, scrollY, situations: [...tester.situations] } } : {}),
+          };
+          const { finding } = handle.findings.upsert(report);
+          emit(handle, { t: "problem.upsert", finding });
+        }
       }
 
       if (a.kind === "done") {
@@ -391,13 +401,13 @@ export async function runVisit(opts: VisitOptions): Promise<VisitResult> {
     if (isBrowserCrash(err) || (browser !== null && browser.page.isClosed())) {
       // A crashed browser is nobody's confusion: the tester left early, uncounted.
       if (!quiet) emit(handle, { t: "tester.status", testerId: tester.id, status: "left" });
-      return { outcome: "left", end: "steps", steps, surprises };
+      return { outcome: "left", end: "steps", steps, surprises, problems };
     }
     if (err instanceof ModelReplyError) {
       // One garbled reply ends this visit early, uncounted, not the whole run.
       console.error(`[pebble] tester ${tester.id} left early:`, err.message);
       if (!quiet) emit(handle, { t: "tester.status", testerId: tester.id, status: "left" });
-      return { outcome: "left", end: "steps", steps, surprises };
+      return { outcome: "left", end: "steps", steps, surprises, problems };
     }
     throw err;
   } finally {
@@ -407,7 +417,7 @@ export async function runVisit(opts: VisitOptions): Promise<VisitResult> {
   const outcome = decideOutcome(end, surprises, steps);
   if (!quiet) emit(handle, { t: "tester.status", testerId: tester.id, status: outcome });
   handle.testerOutcomes.set(tester.id, outcome);
-  return { outcome, end, steps, surprises };
+  return { outcome, end, steps, surprises, problems };
 }
 
 /** A stable seed for the pebble avatar, drawn from the role. */

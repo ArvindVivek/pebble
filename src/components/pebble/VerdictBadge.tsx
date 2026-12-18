@@ -20,13 +20,15 @@ const VERDICT: Record<Verdict, { className: string; label: string }> = {
 };
 
 /** One tester's verdict pebble: flips from the old outcome to the new one. */
-export function TesterVerdict({ before, after }: { before: Outcome; after?: Outcome }) {
+const CLEARED = { color: "text-through", bg: "bg-through/14", icon: CircleCheck, label: "No longer hit it" };
+
+export function TesterVerdict({ before, after, cleared }: { before: Outcome; after?: Outcome; cleared?: boolean }) {
   const reduced = useReducedMotion();
-  const state = after ? OUTCOME[after] : OUTCOME[before];
+  const state = after ? (cleared === true ? CLEARED : OUTCOME[after]) : OUTCOME[before];
   const Icon = state.icon;
 
   return (
-    <span className="relative inline-flex h-7 w-7 items-center justify-center">
+    <span className="relative inline-flex h-7 w-7 items-center justify-center" title={state.label}>
       {!after && <span className="absolute inset-0 animate-shimmer rounded-full border border-dashed border-line" aria-hidden="true" />}
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
@@ -47,15 +49,23 @@ export function TesterVerdict({ before, after }: { before: Outcome; after?: Outc
 /** The summary strip: verdict pill plus "3 of 4 got through", ticking. */
 export function VerdictBadge(props: VerdictBadgeProps) {
   if (props.kind === "tester") {
-    return <TesterVerdict before={props.before} after={props.after} />;
+    return <TesterVerdict before={props.before} after={props.after} cleared={props.cleared} />;
   }
-  const { verdict, through, total } = props;
+  const { verdict, through, total, cleared } = props;
   const v = VERDICT[verdict];
   return (
     <span className="flex items-center gap-3">
       <span className={`whitespace-nowrap rounded-full px-3 py-1 text-label font-semibold ${v.className}`}>{v.label}</span>
       <span className="whitespace-nowrap text-body text-fg-2">
-        <TickNumber value={through} /> of <TickNumber value={total} /> got through
+        {cleared !== undefined ? (
+          <>
+            <TickNumber value={cleared} /> of <TickNumber value={total} /> no longer hit it
+          </>
+        ) : (
+          <>
+            <TickNumber value={through} /> of <TickNumber value={total} /> got through
+          </>
+        )}
       </span>
     </span>
   );

@@ -107,8 +107,8 @@ export interface FixCompareProps {
 }
 
 export type VerdictBadgeProps =
-  | { kind: "tester"; before: Outcome; after?: Outcome }
-  | { kind: "summary"; verdict: Verdict; through: number; total: number };
+  | { kind: "tester"; before: Outcome; after?: Outcome; cleared?: boolean }
+  | { kind: "summary"; verdict: Verdict; through: number; total: number; cleared?: number };
 
 export interface WaveCounterProps {
   wave: number;
@@ -158,7 +158,7 @@ export interface ProblemCardProps {
   /** The screen the finding is on; the strip card crops its capture. */
   screen?: Screen;
   testers: Record<string, Tester>;
-  verdict?: { verdict: Verdict; through: number; total: number };
+  verdict?: { verdict: Verdict; through: number; total: number; cleared?: number };
   onOpen: () => void;
 }
 

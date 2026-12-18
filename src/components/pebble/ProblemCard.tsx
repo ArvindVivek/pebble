@@ -76,7 +76,7 @@ export function ProblemCard({ finding, screen, testers, verdict, onOpen }: Probl
       </span>
       {verdict && (
         <span className="self-start">
-          <VerdictBadge kind="summary" verdict={verdict.verdict} through={verdict.through} total={verdict.total} />
+          <VerdictBadge kind="summary" verdict={verdict.verdict} through={verdict.through} total={verdict.total} cleared={verdict.cleared} />
         </span>
       )}
     </motion.button>

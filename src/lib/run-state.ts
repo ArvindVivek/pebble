@@ -36,10 +36,11 @@ export interface FixState {
   state: FixUiState;
   after?: Capture;
   changed?: Rect;
-  retests: { testerId: string; before: Outcome; after: Outcome }[];
+  retests: { testerId: string; before: Outcome; after: Outcome; cleared?: boolean }[];
   verdict?: Verdict;
   through?: number;
   total?: number;
+  cleared?: number;
 }
 
 export interface WaveInfo {
@@ -118,6 +119,7 @@ function fixStateFor(finding: Finding, previous?: FixState): FixState {
     verdict: previous?.verdict,
     through: previous?.through,
     total: previous?.total,
+    cleared: previous?.cleared,
   };
 }
 
@@ -282,7 +284,12 @@ export function applyEvent(state: RunState, event: RunEvent): RunState {
     case "retest.result": {
       const fix = state.fixes[event.findingId] ?? { state: "ready" as FixUiState, retests: [] as FixState["retests"] };
       const retests = [...fix.retests].filter((r) => r.testerId !== event.testerId);
-      retests.push({ testerId: event.testerId, before: event.before, after: event.after });
+      retests.push({
+        testerId: event.testerId,
+        before: event.before,
+        after: event.after,
+        ...(event.cleared !== undefined ? { cleared: event.cleared } : {}),
+      });
       return { ...base, fixes: { ...state.fixes, [event.findingId]: { ...fix, retests } } };
     }
 
@@ -298,6 +305,7 @@ export function applyEvent(state: RunState, event: RunEvent): RunState {
             verdict: event.verdict,
             through: event.through,
             total: event.total,
+            ...(event.cleared !== undefined ? { cleared: event.cleared } : {}),
           },
         },
       };

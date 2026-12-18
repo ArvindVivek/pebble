@@ -161,7 +161,7 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
   // Annotations are drawn against the frame the problem was reported on.
   const before = finding.view?.capture ?? screen?.capture;
   const busy = compareState === "loading" || compareState === "applying";
-  const retests = new Map((fix?.retests ?? []).map((r) => [r.testerId, r.after]));
+  const retests = new Map((fix?.retests ?? []).map((r) => [r.testerId, r]));
   const fixMeta = FIX_KIND[finding.fix.kind];
   const FixIcon = fixMeta.icon;
   const path = pathTo(state, finding.screenId);
@@ -572,7 +572,7 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
                   return (
                     <span key={id} className="flex flex-col items-center gap-1" title={tester?.role}>
                       {tester && <PebbleAvatar seed={tester.seed} situations={tester.situations} size={28} />}
-                      <VerdictBadge kind="tester" before={before} after={retests.get(id)} />
+                      <VerdictBadge kind="tester" before={before} after={retests.get(id)?.after} cleared={retests.get(id)?.cleared} />
                     </span>
                   );
                 })}
@@ -584,7 +584,7 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
                   transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
                   className="flex items-center rounded-card border border-line bg-raised px-4 py-3"
                 >
-                  <VerdictBadge kind="summary" verdict={fix.verdict} through={fix.through} total={fix.total} />
+                  <VerdictBadge kind="summary" verdict={fix.verdict} through={fix.through} total={fix.total} cleared={fix.cleared} />
                 </motion.span>
               )}
             </div>

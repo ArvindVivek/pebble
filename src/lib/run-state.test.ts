@@ -203,6 +203,17 @@ describe("reduceRun", () => {
     expect(s.fixes.f2).toMatchObject({ verdict: "helped", through: 3, total: 4 });
   });
 
+  it("retest.result and fix.verdict keep the cleared flag and count", () => {
+    const s = reduceRun([
+      { t: "retest.result", at: 1, findingId: "f2", testerId: "t1", before: "stuck", after: "stuck", cleared: true },
+      { t: "fix.verdict", at: 2, findingId: "f2", verdict: "helped", through: 0, total: 1, cleared: 1 },
+    ]);
+    expect(s.fixes.f2.retests).toEqual([
+      { testerId: "t1", before: "stuck", after: "stuck", cleared: true },
+    ]);
+    expect(s.fixes.f2.cleared).toBe(1);
+  });
+
   it("railOrder sorts stuck before slowed before through", () => {
     const s = reduceRun([
       { t: "tester.cast", at: 1, tester: tester("t1") },
