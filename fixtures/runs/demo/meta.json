@@ -1,0 +1,21 @@
+{
+  "appUrl": "https://pebble-ashen-zeta.vercel.app/demo-target",
+  "maxTesters": 8,
+  "screenUrls": {
+    "5709561b8b": "https://pebble-ashen-zeta.vercel.app/demo-target/lessons.html",
+    "604662ad44": "https://pebble-ashen-zeta.vercel.app/demo-target/book.html",
+    "9bbb7a92fa": "https://pebble-ashen-zeta.vercel.app/demo-target/pricing.html",
+    "acf12b8322": "https://pebble-ashen-zeta.vercel.app/demo-target/thanks.html",
+    "e63188d6eb": "https://pebble-ashen-zeta.vercel.app/demo-target/index.html"
+  },
+  "testerOutcomes": {
+    "w1-1": "stuck",
+    "w1-2": "stuck",
+    "w1-3": "stuck",
+    "w1-4": "stuck",
+    "w2-1": "through",
+    "w2-2": "stuck",
+    "w2-3": "stuck",
+    "w2-4": "stuck"
+  }
+}
