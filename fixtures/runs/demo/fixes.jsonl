@@ -1,9 +1,9 @@
-{"t":"fix.applying","at":86354,"findingId":"f3b883121"}
-{"t":"fix.applied","at":90462,"after":{"src":"/api/runs/demo/captures/fix-f3b883121.png","src2x":"/api/runs/demo/captures/fix-f3b883121.png","width":1280,"device":"desktop","height":800},"changed":{"h":0.0619921875,"w":0.14111328125,"x":0.05,"y":0.48623046875},"findingId":"f3b883121"}
-{"t":"retest.result","at":112427,"after":"slowed","before":"stuck","testerId":"w1-4","findingId":"f3b883121"}
-{"t":"retest.result","at":124819,"after":"stuck","before":"stuck","testerId":"w2-4","findingId":"f3b883121"}
-{"t":"fix.verdict","at":124819,"total":2,"through":0,"verdict":"no-difference","findingId":"f3b883121"}
-{"t":"fix.applying","at":124826,"findingId":"f503eefe6"}
-{"t":"fix.applied","at":130653,"after":{"src":"/api/runs/demo/captures/fix-f503eefe6.png","src2x":"/api/runs/demo/captures/fix-f503eefe6.png","width":1280,"device":"desktop","height":800},"changed":{"h":0.05,"w":0.162109375,"x":0.05,"y":0.0225},"findingId":"f503eefe6"}
-{"t":"retest.result","at":146209,"after":"stuck","before":"stuck","testerId":"w2-2","findingId":"f503eefe6"}
-{"t":"fix.verdict","at":146209,"total":1,"through":0,"verdict":"no-difference","findingId":"f503eefe6"}
+{"t":"fix.applying","at":275646,"findingId":"f3b883121"}
+{"t":"fix.applied","at":279968,"after":{"src":"/api/runs/demo/captures/fix-f3b883121.png","src2x":"/api/runs/demo/captures/fix-f3b883121.png","width":1280,"device":"desktop","height":800},"changed":{"h":0.0619921875,"w":0.14111328125,"x":0.05,"y":0.48623046875},"findingId":"f3b883121"}
+{"t":"retest.result","at":296570,"seen":[],"after":"stuck","before":"stuck","cleared":true,"testerId":"w1-4","findingId":"f3b883121"}
+{"t":"retest.result","at":336774,"seen":["Faint trial button not recognised as clickable","Pale 'Book a free trial' button, not clickable","'Book a free trial' button looks disabled and faint"],"after":"stuck","before":"stuck","cleared":false,"testerId":"w2-4","findingId":"f3b883121"}
+{"t":"fix.verdict","at":336775,"total":2,"cleared":1,"through":0,"verdict":"helped","findingId":"f3b883121"}
+{"t":"fix.applying","at":349935,"findingId":"f503eefe6"}
+{"t":"fix.applied","at":354088,"after":{"src":"/api/runs/demo/captures/fix-f503eefe6.png","src2x":"/api/runs/demo/captures/fix-f503eefe6.png","width":1280,"device":"desktop","height":800},"changed":{"h":0.10798828125,"w":0.40625,"x":0.05,"y":0.3407421875},"findingId":"f503eefe6"}
+{"t":"retest.result","at":367721,"seen":["Greyed-out 'Book a free trial' button","Unexplained level code on lesson card"],"after":"stuck","before":"stuck","cleared":true,"testerId":"w2-2","findingId":"f503eefe6"}
+{"t":"fix.verdict","at":367721,"total":1,"cleared":1,"through":0,"verdict":"helped","findingId":"f503eefe6"}
