@@ -1,5 +1,14 @@
 import { describe, expect, test } from "vitest";
-import { decideOutcome, isBrowserCrash, whatHappened, type Expect } from "./tester";
+import type { Tester } from "@/contracts/run";
+import {
+  decideOutcome,
+  isBrowserCrash,
+  seedFor,
+  StepAnswerSchema,
+  systemPrompt,
+  whatHappened,
+  type Expect,
+} from "./tester";
 
 describe("the outcome rules", () => {
   test("done is through on a clean visit", () => {
@@ -73,5 +82,61 @@ describe("isBrowserCrash", () => {
   });
   test("an ordinary bug does not", () => {
     expect(isBrowserCrash(new Error("cannot read properties of undefined"))).toBe(false);
+  });
+});
+
+describe("the tester card", () => {
+  const tester: Tester = {
+    id: "w1-1",
+    seed: "abc12345",
+    role: "Busy parent",
+    goal: "Find a lesson for a child",
+    situations: ["phone", "sunlight"],
+    wave: 1,
+    castReason: "No phone layout",
+  };
+
+  test("systemPrompt carries the role, goal and situation notes", () => {
+    const prompt = systemPrompt(tester);
+    expect(prompt).toContain("Role: Busy parent");
+    expect(prompt).toContain("Goal: Find a lesson for a child");
+    expect(prompt).toContain("Situations: phone, sunlight");
+    expect(prompt).toContain("on a phone: the screen is small");
+    expect(prompt).toContain("in bright sunlight: the screen is washed out");
+  });
+
+  test("systemPrompt is byte-identical across steps for the same tester", () => {
+    expect(systemPrompt(tester)).toBe(systemPrompt({ ...tester }));
+  });
+
+  test("seedFor is a stable 8-character hex seed derived from the role", () => {
+    expect(seedFor("Parent")).toMatch(/^[a-f0-9]{8}$/);
+    expect(seedFor("Parent")).toBe(seedFor("Parent"));
+    expect(seedFor("Parent")).not.toBe(seedFor("Teacher"));
+  });
+});
+
+describe("StepAnswerSchema", () => {
+  const valid = {
+    saw: ["a button"],
+    expect: "new page",
+    action: { kind: "click", target: 1 },
+    thought: "I will tap the button.",
+  };
+
+  test("accepts a well-formed step answer", () => {
+    expect(StepAnswerSchema.safeParse(valid).success).toBe(true);
+  });
+
+  test("rejects out-of-range targets and unknown actions", () => {
+    expect(StepAnswerSchema.safeParse({ ...valid, action: { kind: "click", target: 0 } }).success).toBe(false);
+    expect(StepAnswerSchema.safeParse({ ...valid, action: { kind: "click", target: 61 } }).success).toBe(false);
+    expect(StepAnswerSchema.safeParse({ ...valid, action: { kind: "jump" } }).success).toBe(false);
+  });
+
+  test("rejects an over-long thought and a too-short problem title", () => {
+    expect(StepAnswerSchema.safeParse({ ...valid, thought: "x".repeat(161) }).success).toBe(false);
+    const problem = { title: "Hi", severity: "slowed", quote: "ok", fixKind: "ask", fixText: "Explain it" };
+    expect(StepAnswerSchema.safeParse({ ...valid, problem }).success).toBe(false);
   });
 });

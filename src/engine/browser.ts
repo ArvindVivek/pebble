@@ -77,24 +77,30 @@ export async function newPage(
     isMobile: phone,
     hasTouch: phone,
   });
-  if (situations.includes("zoomed")) context.addInitScript(styleInitScript("html{zoom:2}"));
-  if (situations.includes("sunlight")) {
-    // Strong sun washes a screen out; this approximates their view of it.
-    context.addInitScript(styleInitScript("html{filter:contrast(.55) brightness(1.25)}"));
+  try {
+    if (situations.includes("zoomed")) context.addInitScript(styleInitScript("html{zoom:2}"));
+    if (situations.includes("sunlight")) {
+      // Strong sun washes a screen out; this approximates their view of it.
+      context.addInitScript(styleInitScript("html{filter:contrast(.55) brightness(1.25)}"));
+    }
+    if (initScript) context.addInitScript(initScript);
+    const page = await context.newPage();
+    if (situations.includes("slow")) {
+      // 1.5 Mbps down, 400 ms latency: a bad hotel connection.
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("Network.emulateNetworkConditions", {
+        offline: false,
+        latency: 400,
+        downloadThroughput: (1.5 * 1024 * 1024) / 8,
+        uploadThroughput: (0.75 * 1024 * 1024) / 8,
+      });
+    }
+    return { context, page, device };
+  } catch (err) {
+    // Do not leak a context when page creation or network emulation fails.
+    await context.close().catch(() => {});
+    throw err;
   }
-  if (initScript) context.addInitScript(initScript);
-  const page = await context.newPage();
-  if (situations.includes("slow")) {
-    // 1.5 Mbps down, 400 ms latency: a bad hotel connection.
-    const cdp = await context.newCDPSession(page);
-    await cdp.send("Network.emulateNetworkConditions", {
-      offline: false,
-      latency: 400,
-      downloadThroughput: (1.5 * 1024 * 1024) / 8,
-      uploadThroughput: (0.75 * 1024 * 1024) / 8,
-    });
-  }
-  return { context, page, device };
 }
 
 /**

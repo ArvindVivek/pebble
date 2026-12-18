@@ -115,7 +115,9 @@ const auditInPage = (): DesktopAudit => {
       el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement
         ? el.disabled
         : false;
-    if (disabled || (el instanceof HTMLElement && el.tabIndex === -1)) {
+    // A disabled control is intentionally not tabbable; that is not a keyboard gap.
+    if (disabled) continue;
+    if (el instanceof HTMLElement && el.tabIndex === -1) {
       unreachable.push(labelOf(el));
     }
   }

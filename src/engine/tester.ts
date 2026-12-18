@@ -313,7 +313,7 @@ export async function runVisit(opts: VisitOptions): Promise<VisitResult> {
           affinity: tester.id,
         })
       ).value;
-      emit(handle, { t: "usage", usage: getUsage() });
+      if (!quiet) emit(handle, { t: "usage", usage: getUsage() });
 
       const a = answer.action;
       const mark = a.target ? marks[a.target - 1] : undefined;
@@ -415,8 +415,10 @@ export async function runVisit(opts: VisitOptions): Promise<VisitResult> {
   }
 
   const outcome = decideOutcome(end, surprises, steps);
-  if (!quiet) emit(handle, { t: "tester.status", testerId: tester.id, status: outcome });
-  handle.testerOutcomes.set(tester.id, outcome);
+  if (!quiet) {
+    emit(handle, { t: "tester.status", testerId: tester.id, status: outcome });
+    handle.testerOutcomes.set(tester.id, outcome);
+  }
   return { outcome, end, steps, surprises, problems };
 }
 
