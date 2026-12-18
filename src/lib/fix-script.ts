@@ -76,7 +76,9 @@ export function fixInitScript(finding: Finding): string {
             }
             return;
           }
-          var el = document.querySelector(sel);
+          if (!sel) return;
+          var el;
+          try { el = document.querySelector(sel); } catch (e) { return; }
           if (el && el.textContent !== rep) { el.textContent = rep; }
         };
         var run = function(){

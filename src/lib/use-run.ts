@@ -38,7 +38,8 @@ const runCache = new Map<string, RunState>();
 function readSampleFixes(): string[] {
   if (typeof window === "undefined") return [];
   try {
-    return JSON.parse(window.sessionStorage.getItem(SAMPLE_FIX_KEY) ?? "[]") as string[];
+    const parsed: unknown = JSON.parse(window.sessionStorage.getItem(SAMPLE_FIX_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
   } catch {
     return [];
   }
@@ -162,10 +163,15 @@ function useStreamRun(runId: string, opts?: { instant?: boolean }): UseRunResult
       skip.current = applied.current;
       const es = new EventSource(eventsUrl);
       esRef.current = es;
-      es.onopen = () => setConnection("live");
+      es.onopen = () => {
+        reconnected.current = false;
+        setConnection("live");
+      };
       es.onmessage = (message) => {
         try {
-          apply(JSON.parse(message.data) as RunEvent);
+          const event = JSON.parse(message.data) as RunEvent;
+          apply(event);
+          if (event.t === "fix.applying" || event.t === "fix.failed") setFixPending(null);
         } catch (error) {
           console.error("pebble: bad event payload", error);
         }
@@ -229,10 +235,12 @@ function useStreamRun(runId: string, opts?: { instant?: boolean }): UseRunResult
   const tryFix = useCallback((findingId: string) => {
     if (fixPending) return;
     if (runId === "sample") {
+      const events = sampleFixEvents(findingId);
+      if (events.length === 0) return;
       setFixPending(findingId);
       writeSampleFix(findingId);
       let elapsed = 0;
-      for (const event of sampleFixEvents(findingId)) {
+      for (const event of events) {
         elapsed += Math.max(event.at - 58_000 - elapsed, 0);
         const atMs = elapsed;
         timers.current.push(window.setTimeout(() => {
@@ -262,6 +270,7 @@ function useStreamRun(runId: string, opts?: { instant?: boolean }): UseRunResult
               const event = JSON.parse(message.data) as RunEvent;
               apply(event);
               if (event.t === "fix.applying" && event.findingId === findingId) setFixPending(null);
+              if (event.t === "fix.failed" && event.findingId === findingId) setFixPending(null);
             } catch (error) {
               console.error("pebble: bad event payload", error);
             }

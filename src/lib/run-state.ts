@@ -112,7 +112,9 @@ export function emptyRun(): RunState {
 
 function fixStateFor(finding: Finding, previous?: FixState): FixState {
   return {
-    state: finding.fix.testable ? (previous?.state ?? "idle") : "untestable",
+    state: finding.fix.testable
+      ? previous && previous.state !== "untestable" ? previous.state : "idle"
+      : "untestable",
     after: previous?.after,
     changed: previous?.changed,
     retests: previous?.retests ?? [],
@@ -311,6 +313,10 @@ export function applyEvent(state: RunState, event: RunEvent): RunState {
         },
       };
     }
+
+    default:
+      // An event type from a newer server: keep the state we have.
+      return base;
   }
 }
 

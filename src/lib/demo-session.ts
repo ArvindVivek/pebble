@@ -89,13 +89,14 @@ function writeSession(key: string, value: string) {
 
 function storedFixes(): string[] {
   try {
-    return JSON.parse(readSession(FIXES_KEY) ?? "[]") as string[];
+    const parsed: unknown = JSON.parse(readSession(FIXES_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
   } catch {
     return [];
   }
 }
 
-class DemoSession {
+export class DemoSession {
   private snapshot: DemoSnapshot = { state: emptyRun(), fixPending: null };
   private listeners = new Set<() => void>();
   private timers: number[] = [];
@@ -104,6 +105,8 @@ class DemoSession {
   private status: "idle" | "playing" | "done" = "idle";
   /** Events of the run still to play, so "instant" can fast-forward. */
   private pending: RunEvent[] = [];
+  /** Set when a page asks for instant while the log is still loading. */
+  private wantInstant = false;
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -149,6 +152,7 @@ class DemoSession {
 
   /** Begin (or join) the demo. `instant` skips straight to the finished run. */
   start(instant: boolean) {
+    if (instant) this.wantInstant = true;
     if (this.status === "playing" && instant) return this.fastForward();
     if (this.status !== "idle") return;
     this.status = "playing";
@@ -164,7 +168,7 @@ class DemoSession {
         });
         return;
       }
-      if (instant || readSession(SEEN_KEY) === "1") {
+      if (instant || this.wantInstant || readSession(SEEN_KEY) === "1") {
         this.finishAtOnce(log);
         return;
       }
@@ -193,7 +197,7 @@ class DemoSession {
     }
     this.status = "done";
     writeSession(SEEN_KEY, "1");
-    this.set({ state });
+    this.set({ state, fixPending: null });
   }
 
   private fastForward() {
@@ -204,7 +208,7 @@ class DemoSession {
     this.pending = [];
     this.status = "done";
     writeSession(SEEN_KEY, "1");
-    this.set({ state });
+    this.set({ state, fixPending: null });
   }
 
   /** Stop pressed: end where it stands, with the problems found so far. */
@@ -213,6 +217,7 @@ class DemoSession {
     this.clearTimers();
     this.pending = [];
     for (const event of stopEvents(this.snapshot.state)) this.apply(event);
+    if (this.snapshot.fixPending !== null) this.set({ fixPending: null });
   }
 
   /** Watch the whole recorded run again from the start. */
@@ -220,6 +225,7 @@ class DemoSession {
     this.clearTimers();
     this.pending = [];
     this.status = "idle";
+    this.wantInstant = false;
     try {
       window.sessionStorage.removeItem(SEEN_KEY);
       window.sessionStorage.removeItem(FIXES_KEY);

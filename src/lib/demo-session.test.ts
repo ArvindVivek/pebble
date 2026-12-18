@@ -1,7 +1,16 @@
-import { describe, expect, it } from "vitest";
-import type { RunEvent } from "@/contracts/run";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Capture, RunEvent, Tester } from "@/contracts/run";
 import { demoEvents, demoFixEvents } from "@/engine/store";
-import { FIX_MAX_GAP_MS, FIX_SPEED, RUN_MAX_GAP_MS, RUN_SPEED, pace, stopEvents } from "./demo-session";
+import {
+  DemoSession,
+  FIX_MAX_GAP_MS,
+  FIX_SPEED,
+  RUN_MAX_GAP_MS,
+  RUN_SPEED,
+  pace,
+  stopEvents,
+  type DemoLog,
+} from "./demo-session";
 import { applyEvent, reduceRun } from "./run-state";
 
 const ev = (at: number): RunEvent => ({ t: "usage", at, usage: { calls: 0, models: {}, retries: 0, failedCalls: 0, inputTokens: 0, cachedTokens: 0, outputTokens: 0 } }) as unknown as RunEvent;
@@ -48,5 +57,118 @@ describe("the recorded demo", () => {
       const applied = list.find((e) => e.t === "fix.applied");
       expect(applied && "after" in applied && applied.after?.src.startsWith("/api/runs/demo/")).toBe(true);
     }
+  });
+});
+
+const CAP: Capture = { src: "/api/runs/demo/captures/a.png", src2x: "/api/runs/demo/captures/a@2x.png", width: 1280, height: 800, device: "desktop" };
+const TESTER: Tester = {
+  id: "t1", seed: "s", role: "Parent", goal: "Book a lesson", situations: ["new"], wave: 1, castReason: "New visitor",
+};
+const SMALL_LOG: DemoLog = {
+  events: [
+    { t: "run.started", at: 0, runId: "demo", appUrl: "https://demo.test", maxTesters: 2 },
+    { t: "tester.cast", at: 100, tester: TESTER },
+    { t: "run.finished", at: 200, reason: "Done", stats: { testers: 1, screens: 0, problems: 0, through: 0, slowed: 0, stuck: 1 } },
+  ],
+  fixes: {
+    f1: [
+      { t: "fix.applying", at: 0, findingId: "f1" },
+      { t: "fix.applied", at: 100, findingId: "f1", after: CAP, changed: { x: 0, y: 0, w: 1, h: 1 } },
+      { t: "fix.verdict", at: 200, findingId: "f1", verdict: "helped", through: 1, total: 1 },
+    ],
+  },
+};
+
+function fakeStorage(initial: Record<string, string> = {}) {
+  const map = new Map(Object.entries(initial));
+  return {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      map.set(k, v);
+    },
+    removeItem: (k: string) => {
+      map.delete(k);
+    },
+  };
+}
+
+function installWindow(storage = fakeStorage()) {
+  vi.stubGlobal("window", {
+    setTimeout: (fn: () => void, ms?: number) => globalThis.setTimeout(fn, ms),
+    clearTimeout: (id: ReturnType<typeof setTimeout>) => globalThis.clearTimeout(id),
+    sessionStorage: storage,
+  });
+  return storage;
+}
+
+function stubFetch(log: DemoLog) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({ ok: true, json: async () => log })),
+  );
+}
+
+describe("DemoSession", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("ends at the finished run when instant is asked for while the log is still loading", async () => {
+    let release!: (log: DemoLog) => void;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise((resolve) => {
+            release = (log) => resolve({ ok: true, json: async () => log });
+          }),
+      ),
+    );
+    installWindow();
+    const session = new DemoSession();
+    session.start(false);
+    session.start(true);
+    release(SMALL_LOG);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(session.getSnapshot().state.phase).toBe("done");
+    expect(session.getSnapshot().state.eventCount).toBe(SMALL_LOG.events.length);
+  });
+
+  it("clears the pending fix when the demo is stopped", async () => {
+    installWindow();
+    stubFetch(SMALL_LOG);
+    const session = new DemoSession();
+    session.start(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(session.getSnapshot().state.phase).toBe("casting");
+    session.tryFix("f1");
+    expect(session.getSnapshot().fixPending).toBe("f1");
+    session.stop();
+    expect(session.getSnapshot().state.phase).toBe("done");
+    expect(session.getSnapshot().fixPending).toBeNull();
+  });
+
+  it.each(["null", "{}", "42", '"f1"'])("ignores malformed stored fixes (%s)", async (bad) => {
+    installWindow(fakeStorage({ "pebble-demo-fixes": bad }));
+    stubFetch(SMALL_LOG);
+    const session = new DemoSession();
+    session.start(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(session.getSnapshot().state.phase).toBe("done");
+    expect(session.getSnapshot().state.eventCount).toBe(SMALL_LOG.events.length);
+  });
+
+  it("replays a stored fix on an instant start", async () => {
+    installWindow(fakeStorage({ "pebble-demo-fixes": '["f1"]' }));
+    stubFetch(SMALL_LOG);
+    const session = new DemoSession();
+    session.start(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(session.getSnapshot().state.fixes.f1?.verdict).toBe("helped");
   });
 });

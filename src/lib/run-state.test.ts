@@ -116,6 +116,21 @@ describe("reduceRun", () => {
     expect(s.fixes.f2.state).toBe("idle");
   });
 
+  it("problem.upsert resets an untestable fix to idle when it becomes testable", () => {
+    const base = {
+      id: "f2", index: 2, title: "Start button hard to see", screenId: "lesson-2", severity: "stuck" as const,
+      testerIds: ["t1"], annotations: [], quotes: [],
+    };
+    const s1 = reduceRun([
+      { t: "problem.upsert", at: 1, finding: { ...base, fix: { kind: "add", text: "Add a label", testable: false } } },
+    ]);
+    expect(s1.fixes.f2.state).toBe("untestable");
+    const s2 = applyEvent(s1, {
+      t: "problem.upsert", at: 2, finding: { ...base, fix: { kind: "stand-out", text: "Make it stand out", testable: true } },
+    });
+    expect(s2.fixes.f2.state).toBe("idle");
+  });
+
   it("problem.upsert keeps the first wave that saw a problem", () => {
     const finding = {
       id: "f1", index: 1, title: "x", screenId: "home", severity: "stuck" as const,
@@ -236,6 +251,14 @@ describe("reduceRun", () => {
       { t: "tester.status", at: 6, testerId: "t3", status: "slowed" },
     ]);
     expect(railOrder(s).map((t) => t.id)).toEqual(["t2", "t3", "t1"]);
+  });
+
+  it("an unknown future event type is ignored instead of wiping the state", () => {
+    const before = reduceRun([{ t: "tester.cast", at: 1, tester: tester("t1") }]);
+    const after = applyEvent(before, { t: "future.event", at: 2 } as unknown as RunEvent);
+    expect(after.phase).toBe("casting");
+    expect(after.testers.t1.status).toBe("queued");
+    expect(after.eventCount).toBe(before.eventCount + 1);
   });
 
   it("folding is deterministic: one big run reduces the same twice", () => {
