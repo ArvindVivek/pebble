@@ -573,6 +573,11 @@ export function ProblemScreen({ runId, index }: { runId: string; index: number }
                     <span key={id} className="flex flex-col items-center gap-1" title={tester?.role}>
                       {tester && <PebbleAvatar seed={tester.seed} situations={tester.situations} size={28} />}
                       <VerdictBadge kind="tester" before={before} after={retests.get(id)?.after} cleared={retests.get(id)?.cleared} />
+                      {retests.get(id)?.seen?.length && !retests.get(id)?.cleared ? (
+                        <span className="text-label text-fg-3 clamp-2">
+                          Still said: &ldquo;{retests.get(id)!.seen![0]}&rdquo;
+                        </span>
+                      ) : null}
                     </span>
                   );
                 })}

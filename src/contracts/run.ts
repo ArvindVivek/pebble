@@ -98,7 +98,7 @@ export type RunEvent = At & (
   | { t: "fix.applying"; findingId: string }
   | { t: "fix.applied"; findingId: string; after: Capture; changed: Rect }
   | { t: "fix.failed"; findingId: string }
-  | { t: "retest.result"; findingId: string; testerId: string; before: Outcome; after: Outcome; cleared?: boolean }
+  | { t: "retest.result"; findingId: string; testerId: string; before: Outcome; after: Outcome; cleared?: boolean; seen?: string[] }
   | { t: "fix.verdict"; findingId: string; verdict: Verdict; through: number; total: number; cleared?: number }
 );
 

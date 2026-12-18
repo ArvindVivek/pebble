@@ -198,6 +198,18 @@ describe("reduceRun", () => {
     expect(s.fixes.nope.retests).toEqual([{ testerId: "t1", before: "stuck", after: "through" }]);
   });
 
+  it("retest.result keeps the problem titles the tester still saw", () => {
+    const s = reduceRun([
+      {
+        t: "retest.result", at: 1, findingId: "f2", testerId: "t1",
+        before: "stuck", after: "stuck", cleared: false, seen: ["Start button hard to see", "Price hidden"],
+      },
+    ]);
+    expect(s.fixes.f2.retests).toEqual([
+      { testerId: "t1", before: "stuck", after: "stuck", cleared: false, seen: ["Start button hard to see", "Price hidden"] },
+    ]);
+  });
+
   it("fix.verdict records the verdict and the through count", () => {
     const s = reduceRun([{ t: "fix.verdict", at: 10, findingId: "f2", verdict: "helped", through: 3, total: 4 }]);
     expect(s.fixes.f2).toMatchObject({ verdict: "helped", through: 3, total: 4 });

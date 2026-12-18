@@ -114,6 +114,10 @@ export async function applyFix(handle: RunHandle, findingId: string): Promise<vo
         result.outcome !== "left" && !result.problems.some((p) => sameProblem(p, finding));
       afterOutcomes[testerId] = afterOutcome;
       rows.push({ before: before[testerId], after: afterOutcome, cleared });
+      const seen = result.problems.slice(0, 3).map((p) => p.title.slice(0, 120));
+      console.log(
+        `[pebble] retest ${findingId} ${testerId} cleared=${cleared} seen=${JSON.stringify(seen)} steps=${result.steps} end=${result.end}`,
+      );
       emit(handle, {
         t: "retest.result",
         findingId,
@@ -121,6 +125,7 @@ export async function applyFix(handle: RunHandle, findingId: string): Promise<vo
         before: before[testerId],
         after: afterOutcome,
         cleared,
+        seen,
       });
     }
 

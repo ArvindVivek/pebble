@@ -36,7 +36,7 @@ export interface FixState {
   state: FixUiState;
   after?: Capture;
   changed?: Rect;
-  retests: { testerId: string; before: Outcome; after: Outcome; cleared?: boolean }[];
+  retests: { testerId: string; before: Outcome; after: Outcome; cleared?: boolean; seen?: string[] }[];
   verdict?: Verdict;
   through?: number;
   total?: number;
@@ -289,6 +289,7 @@ export function applyEvent(state: RunState, event: RunEvent): RunState {
         before: event.before,
         after: event.after,
         ...(event.cleared !== undefined ? { cleared: event.cleared } : {}),
+        ...(event.seen !== undefined ? { seen: event.seen } : {}),
       });
       return { ...base, fixes: { ...state.fixes, [event.findingId]: { ...fix, retests } } };
     }
