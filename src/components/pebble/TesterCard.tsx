@@ -32,7 +32,7 @@ export function BrowserFrame({ capture, children, className = "", fill = false }
 function StepDots({ step = 0, maxSteps = 0 }: { step?: number; maxSteps?: number }) {
   const total = Math.max(maxSteps, step, 1);
   return (
-    <span className="flex items-center gap-1" role="img" aria-label={`Step ${step} of ${maxSteps}`}>
+    <span className="flex items-center gap-1" role="img" aria-label={maxSteps > 0 ? `Step ${step} of ${maxSteps}` : "Not started"}>
       {Array.from({ length: total }, (_, i) => (
         <motion.span
           key={i}
@@ -53,10 +53,12 @@ function SituationIcons({ situations }: { situations: TesterCardProps["tester"][
     <span className="flex items-center gap-1">
       {situations.map((s) => {
         const meta = SITUATIONS[s];
+        if (!meta) return null;
         const Icon = meta.icon;
         return (
           <Tip key={s} label={`Situation: ${meta.label.toLowerCase()} — what limits this tester`}>
             <Icon size={12} strokeWidth={1.75} style={{ color: meta.tint }} aria-hidden="true" />
+            <span className="sr-only">{meta.label}</span>
           </Tip>
         );
       })}

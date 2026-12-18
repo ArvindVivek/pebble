@@ -76,6 +76,7 @@ export function RunHeader({ appUrl, faviconSrc, step, elapsedMs, mode, connectio
           <motion.span
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
+            role="status"
             className="animate-pulse-live rounded-full bg-slowed/14 px-3 py-1 text-label text-slowed"
           >
             Reconnecting

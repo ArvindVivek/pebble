@@ -63,7 +63,7 @@ export function layoutMap(
 
   const columns = Math.max(...kept.map((s) => s.depth), 0) + 1;
   const nodeWidth = NODE_WIDTHS.find(
-    (w) => columns * w + (columns - 1) * COLUMN_GAP <= stageWidth,
+    (w) => columns * w + (columns - 1) * COLUMN_GAP + 2 * MARGIN <= stageWidth,
   ) ?? 144;
 
   const byCol = new Map<number, Screen[]>();

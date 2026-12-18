@@ -65,7 +65,7 @@ export function ScreenNode({ screen, width, visitors, pins, state, onOpen }: Scr
               srcSet={`${screen.capture.src} 1x, ${screen.capture.src2x} 2x`}
               width={screen.capture.width}
               height={screen.capture.height}
-              alt=""
+              alt={width > 96 ? "" : screen.title}
               className="h-full w-full object-cover object-top"
               draggable="false"
             />

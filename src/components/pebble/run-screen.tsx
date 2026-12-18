@@ -76,6 +76,7 @@ function CastingScene({ state }: { state: RunState }) {
               ) : (
                 <CircleCheck size={14} strokeWidth={1.75} style={{ color: "var(--color-through)" }} aria-hidden="true" />
               )}
+              <span className="sr-only">{check.label}</span>
             </Tip>
             <span className={check.flagged ? "text-fg" : "text-fg-3"}>{check.label}</span>
           </motion.span>
@@ -137,6 +138,7 @@ export function RunScreen({ runId }: { runId: string }) {
   }, []);
   const [shelf, setShelf] = useState<string[]>([]);
   const holding = useRef<Set<string>>(new Set());
+  const shelfTimers = useRef<number[]>([]);
   const [noteVisible, setNoteVisible] = useState(false);
   const lastWaveCount = useRef(0);
   const [elapsedTick, setElapsedTick] = useState(0);
@@ -145,6 +147,9 @@ export function RunScreen({ runId }: { runId: string }) {
     () => state.testerOrder.map((id) => state.testers[id]).filter((t): t is TesterRun => Boolean(t)),
     [state.testerOrder, state.testers],
   );
+  // More than 8 testers can be cast (maxTesters allows it); keep the newest
+  // cast in the 8 slots so later waves are not hidden off the end of the list.
+  const slotTesters = testers.length > SLOTS ? testers.slice(-SLOTS) : testers;
 
   // Elapsed: the newest event time, plus wall time since it, ticking while running.
   useEffect(() => {
@@ -163,12 +168,18 @@ export function RunScreen({ runId }: { runId: string }) {
     for (const t of testers) {
       if (isOutcome(t.status) && !shelf.includes(t.id) && !holding.current.has(t.id)) {
         holding.current.add(t.id);
-        window.setTimeout(() => {
+        const timer = window.setTimeout(() => {
+          shelfTimers.current = shelfTimers.current.filter((id) => id !== timer);
           setShelf((s) => (s.includes(t.id) ? s : [...s, t.id]));
         }, t.status === "stuck" ? 2500 : 1200);
+        shelfTimers.current.push(timer);
       }
     }
   }, [testers, shelf]);
+  useEffect(() => () => {
+    for (const timer of shelfTimers.current) window.clearTimeout(timer);
+    shelfTimers.current = [];
+  }, []);
 
   // The wave note holds for three seconds after a new problem lands.
   const problemsNow = Object.keys(state.findings).length;
@@ -244,7 +255,7 @@ export function RunScreen({ runId }: { runId: string }) {
         <div className="bg-dots flex-1 overflow-y-auto p-4">
           <div className="mx-auto grid max-w-[1400px] grid-cols-2 gap-4 lg:grid-cols-4">
             {Array.from({ length: SLOTS }, (_, i) => {
-              const tester = testers[i];
+              const tester = slotTesters[i];
               if (tester && shelf.includes(tester.id)) {
                 // This tester has flown to the shelf; the slot rests empty.
                 return (

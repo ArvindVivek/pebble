@@ -25,7 +25,7 @@ const STATUS: Record<TesterStatus, { color: string; icon: LucideIcon; label: str
 };
 
 export function statusMeta(status: TesterStatus) {
-  return STATUS[status];
+  return STATUS[status] ?? STATUS.queued;
 }
 
 /**
@@ -37,8 +37,8 @@ export function statusMeta(status: TesterStatus) {
 export function PebbleAvatar({ seed, situations, size, status }: PebbleAvatarProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const stone = makeStone(seed);
-  const first = SITUATIONS[situations[0]];
-  const second = situations[1] ? SITUATIONS[situations[1]] : null;
+  const first = SITUATIONS[situations[0]] ?? SITUATIONS.knows;
+  const second = situations[1] ? SITUATIONS[situations[1]] ?? null : null;
   const top = mixHex(first.tintHex, 0.12);
   const bottom = mixHex(first.tintHex, -0.25);
   const speckles = size >= 40 ? makeSpeckles(seed, 2 + (seed.length % 2)) : [];

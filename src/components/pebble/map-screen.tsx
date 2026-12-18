@@ -33,6 +33,9 @@ function Lanes({ state, onOpenFinding }: { state: RunState; onOpenFinding: (find
               screenIds.add(e.to);
             }
           }
+          // A tester who never walked an edge (stuck on the first screen) still
+          // has a last frame to show.
+          if (screenIds.size === 0 && t.screenId) screenIds.add(t.screenId);
           const screens = [...screenIds]
             .map((id) => state.screens[id])
             .filter((s): s is Screen => Boolean(s))
@@ -123,7 +126,7 @@ export function MapScreen({ state, runId }: { state: RunState; runId: string }) 
               onBlur={() => setHighlight(null)}
               className="rounded-chip focus-visible:outline-offset-2"
             >
-              <TesterCard tester={t} status={t.status} variant="row" />
+              <TesterCard tester={t} status={t.status} variant="row" highlighted={highlight === t.id} />
             </div>
           ))}
         </aside>

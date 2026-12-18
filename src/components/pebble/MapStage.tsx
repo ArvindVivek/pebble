@@ -75,11 +75,12 @@ function Stage({ screens, edges, testers, findings, highlightTesterId, onOpenFin
     return map;
   }, [layout]);
 
+  const highlightTester = highlightTesterId ? testers[highlightTesterId] : undefined;
   const highlight = highlightTesterId
     ? {
         id: highlightTesterId,
-        tint: testers[highlightTesterId]
-          ? SITUATIONS[testers[highlightTesterId].situations[0]].tint
+        tint: highlightTester
+          ? (SITUATIONS[highlightTester.situations[0]] ?? SITUATIONS.knows).tint
           : "var(--color-accent)",
       }
     : null;
