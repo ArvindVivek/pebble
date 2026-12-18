@@ -11,6 +11,7 @@ import {
   type FixKind,
   type Rect,
 } from "@/contracts/run";
+import { rewordTarget } from "@/lib/fix-script";
 
 export interface ProblemReport {
   screenId: string;
@@ -75,6 +76,12 @@ function shortHash(input: string): string {
 
 const MAX_QUOTES = 3;
 
+function fixIsTestable(fix: Finding["fix"], quotes: Finding["quotes"], hasSelector: boolean): boolean {
+  if (!(TESTABLE_FIX_KINDS as readonly string[]).includes(fix.kind)) return false;
+  if (hasSelector) return true;
+  return fix.kind === "reword" && rewordTarget({ fix, quotes }) !== undefined;
+}
+
 function buildAnnotations(p: ProblemReport, index: number): Annotation[] {
   const out: Annotation[] = [];
   const id = shortHash(`${p.screenId}:${p.selector ?? p.title}`);
@@ -113,6 +120,16 @@ export class Findings {
   upsert(p: ProblemReport): { finding: Finding; isNew: boolean } {
     const existing = this.list.find((f) => sameProblem(p, f));
     if (!existing) {
+      const quotes = [{ testerId: p.testerId, text: p.quote }];
+      const fix: Finding["fix"] = {
+        kind: p.fixKind,
+        text: p.fixText,
+        // Usually a fix needs the element the tester pointed at; a reword also works
+        // when its quoted phrase appears in a tester quote.
+        testable: false,
+        ...(p.replacementText ? { replacementText: p.replacementText } : {}),
+      };
+      fix.testable = fixIsTestable(fix, quotes, Boolean(p.selector));
       const finding: Finding = {
         id: `f${shortHash(`${p.screenId}:${p.selector ?? p.title}`)}`,
         index: this.list.length + 1,
@@ -121,16 +138,10 @@ export class Findings {
         severity: p.severity,
         testerIds: [p.testerId],
         annotations: buildAnnotations(p, this.list.length + 1),
-        quotes: [{ testerId: p.testerId, text: p.quote }],
+        quotes,
         selector: p.selector,
         ...(p.view ? { view: p.view } : {}),
-        fix: {
-          kind: p.fixKind,
-          text: p.fixText,
-          // A fix is applied to one element, so it needs the element the tester pointed at.
-          testable: Boolean(p.selector) && (TESTABLE_FIX_KINDS as readonly string[]).includes(p.fixKind),
-          ...(p.replacementText ? { replacementText: p.replacementText } : {}),
-        },
+        fix,
       };
       this.list.push(finding);
       return { finding, isNew: true };
@@ -144,7 +155,7 @@ export class Findings {
     }
     if (!existing.selector && p.selector) {
       existing.selector = p.selector;
-      existing.fix.testable = (TESTABLE_FIX_KINDS as readonly string[]).includes(existing.fix.kind);
+      existing.fix.testable = fixIsTestable(existing.fix, existing.quotes, true);
     }
     return { finding: existing, isNew: false };
   }

@@ -9,7 +9,7 @@ import { emit, saveCapture, type RunHandle } from "./store";
 import { goto, newPage, capture, VIEWPORTS } from "./browser";
 import { runVisit } from "./tester";
 import { sameProblem } from "./findings";
-import { STAND_OUT_STYLE, fixInitScript } from "@/lib/fix-script";
+import { STAND_OUT_STYLE, fixInitScript, rewordTarget } from "@/lib/fix-script";
 
 export { fixInitScript };
 
@@ -32,6 +32,7 @@ interface ApplyOnceArgs {
   selector: string;
   kind: FixKind;
   replacement: string;
+  target: string | null;
   standOut: Record<string, string>;
 }
 
@@ -40,11 +41,35 @@ function applyOnceArgs(finding: Finding): ApplyOnceArgs {
     selector: finding.selector ?? "",
     kind: finding.fix.kind,
     replacement: finding.fix.replacementText ?? finding.fix.text,
+    target: rewordTarget(finding) ?? null,
     standOut: STAND_OUT_STYLE,
   };
 }
 
 const applyOnceInPage = (args: ApplyOnceArgs): AppliedChange => {
+  if (args.kind === "reword" && args.target) {
+    const target = args.target;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let first: Node | null = null;
+    let node: Node | null;
+    while ((node = walker.nextNode())) {
+      const v = node.nodeValue;
+      if (!v || v.indexOf(target) === -1) continue;
+      if (!first) first = node;
+      node.nodeValue = v.split(target).join(args.replacement);
+    }
+    const parent = first?.parentElement;
+    if (!first || !parent) throw new Error("text not found on the screen");
+    const r = parent.getBoundingClientRect();
+    return {
+      rect: {
+        x: r.left / window.innerWidth,
+        y: r.top / window.innerHeight,
+        w: r.width / window.innerWidth,
+        h: r.height / window.innerHeight,
+      },
+    };
+  }
   const found = document.querySelector(args.selector);
   if (!found) throw new Error("element not found on the screen");
   const el = found as HTMLElement;
