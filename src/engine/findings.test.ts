@@ -112,8 +112,20 @@ describe("Findings.upsert", () => {
 
   test("untestable fix kinds are marked", () => {
     const f = new Findings();
-    const { finding } = f.upsert(report({ fixKind: "add", fixText: "Add a help link." }));
+    const { finding } = f.upsert(report({ fixKind: "ask", fixText: "Ask what the field wants." }));
     expect(finding.fix.testable).toBe(false);
+  });
+
+  test("add and change need the words to put on the page before they can be tried", () => {
+    const f = new Findings();
+    const { finding: bare } = f.upsert(report({ fixKind: "add", fixText: "Add a help link." }));
+    expect(bare.fix.testable).toBe(false);
+    const g = new Findings();
+    const { finding: add } = g.upsert(report({ fixKind: "add", fixText: "Say the class size.", replacementText: "Up to 6 kids per class" }));
+    expect(add.fix.testable).toBe(true);
+    const h = new Findings();
+    const { finding: change } = h.upsert(report({ fixKind: "change", fixText: "Name the time zone.", replacementText: "Your time zone" }));
+    expect(change.fix.testable).toBe(true);
   });
 
   test("a fix with no element to change is untestable until a report brings one", () => {

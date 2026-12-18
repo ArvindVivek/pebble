@@ -13,7 +13,7 @@ export type Outcome = "stuck" | "slowed" | "through";
 export type TesterStatus = "queued" | "running" | Outcome | "left"; // left: browser failed, not counted
 export type FixKind = "remove" | "reword" | "stand-out" | "change" | "add" | "ask";
 /** Only these kinds are applied to a copy of the page and retested. */
-export const TESTABLE_FIX_KINDS: readonly FixKind[] = ["remove", "reword", "stand-out"];
+export const TESTABLE_FIX_KINDS: readonly FixKind[] = ["remove", "reword", "stand-out", "add", "change"];
 export type Verdict = "helped" | "no-difference" | "worse" | "untested";
 
 /** Fractions (0 to 1) of the capture's width and height. */

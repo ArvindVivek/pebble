@@ -90,7 +90,81 @@ export function fixInitScript(finding: Finding): string {
         else { run(); }
       })();`;
     }
+    case "add": {
+      const text = finding.fix.replacementText ?? "";
+      if (!selector || !text) return "";
+      return `(function(){
+        var sel = ${JSON.stringify(selector)}, text = ${JSON.stringify(text)}, css = ${JSON.stringify(ADDED_NOTE_CSS)};
+        var apply = function(){
+          var els;
+          try { els = document.querySelectorAll(sel); } catch (e) { return; }
+          els.forEach(function(el){
+            var next = el.nextElementSibling;
+            if (next && next.hasAttribute("data-pebble-fix")) return;
+            var p = document.createElement("p");
+            p.setAttribute("data-pebble-fix", "");
+            p.setAttribute("style", css);
+            p.textContent = text;
+            el.insertAdjacentElement("afterend", p);
+          });
+        };
+        var run = function(){ apply(); new MutationObserver(apply).observe(document.documentElement, { childList: true, subtree: true }); };
+        if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", run, { once: true }); }
+        else { run(); }
+      })();`;
+    }
+    case "change": {
+      const text = finding.fix.replacementText ?? "";
+      if (!selector || !text) return "";
+      return `(function(){
+        var sel = ${JSON.stringify(selector)}, text = ${JSON.stringify(text)}, key = "pebble-keep:" + sel;
+        var apply = function(){
+          var el;
+          try { el = document.querySelector(sel); } catch (e) { return; }
+          if (!el) return;
+          var tag = el.tagName;
+          if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+            // A form field keeps what the person typed when they leave the page and come back.
+            if (el.getAttribute("data-pebble-fix") === null) {
+              el.setAttribute("data-pebble-fix", "");
+              var saved = sessionStorage.getItem(key);
+              if (saved !== null && !el.value) el.value = saved;
+              el.addEventListener("input", function(){ sessionStorage.setItem(key, el.value); });
+            }
+            return;
+          }
+          if (el.textContent !== text) el.textContent = text;
+        };
+        var run = function(){ apply(); new MutationObserver(apply).observe(document.documentElement, { childList: true, subtree: true }); };
+        if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", run, { once: true }); }
+        else { run(); }
+      })();`;
+    }
     default:
       return "";
+  }
+}
+
+/** How an added line looks on the page: a soft callout so the change is easy to spot. */
+export const ADDED_NOTE_CSS =
+  "margin:8px 0 0;padding:8px 12px;border-radius:8px;background:#eef1ff;color:#1d2340;font-size:14px;font-weight:600;line-height:1.4;border-left:3px solid #8C9BFF;";
+
+/** Whether a fix can be applied to a copy of the page, given its kind and what the tester reported. */
+export function fixIsTestable(
+  fix: Pick<Finding["fix"], "kind" | "text" | "replacementText">,
+  quotes: Finding["quotes"],
+  hasSelector: boolean,
+): boolean {
+  switch (fix.kind) {
+    case "remove":
+    case "stand-out":
+      return hasSelector;
+    case "reword":
+      return hasSelector || rewordTarget({ fix: fix as Finding["fix"], quotes }) !== undefined;
+    case "add":
+    case "change":
+      return hasSelector && Boolean(fix.replacementText);
+    default:
+      return false;
   }
 }

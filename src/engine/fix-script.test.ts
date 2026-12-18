@@ -31,11 +31,22 @@ const REWORD_FINDING = {
   },
 } as unknown as Finding;
 
+const FORM_HTML = `<!doctype html>
+<html><head><title>Book</title></head>
+<body>
+  <ul><li class="meta">50 min</li><li class="meta">60 min</li></ul>
+  <label id="tz-label" for="tz">Timezone offset (UTC±)</label>
+  <input id="name" type="text">
+</body></html>`;
+
 const URL = "http://pebble.test/";
 
 let standOut: PageHandle;
 let remove: PageHandle;
 let reword: PageHandle;
+let add: PageHandle;
+let change: PageHandle;
+let keep: PageHandle;
 
 beforeAll(async () => {
   if (!hasChromium) return;
@@ -51,6 +62,21 @@ beforeAll(async () => {
   await remove.page.route(URL, (r) => r.fulfill({ contentType: "text/html", body: HTML }));
   reword = await newPage([], fixInitScript(REWORD_FINDING));
   await reword.page.route(URL, (r) => r.fulfill({ contentType: "text/html", body: REWORD_HTML }));
+  add = await newPage(
+    [],
+    fixInitScript({ selector: ".meta", fix: { kind: "add", text: "x", replacementText: "Up to 6 kids" } } as unknown as Finding),
+  );
+  await add.page.route(URL, (r) => r.fulfill({ contentType: "text/html", body: FORM_HTML }));
+  change = await newPage(
+    [],
+    fixInitScript({ selector: "#tz-label", fix: { kind: "change", text: "x", replacementText: "Your time zone" } } as unknown as Finding),
+  );
+  await change.page.route(URL, (r) => r.fulfill({ contentType: "text/html", body: FORM_HTML }));
+  keep = await newPage(
+    [],
+    fixInitScript({ selector: "#name", fix: { kind: "change", text: "x", replacementText: "Sam" } } as unknown as Finding),
+  );
+  await keep.page.route(URL, (r) => r.fulfill({ contentType: "text/html", body: FORM_HTML }));
 });
 
 afterAll(async () => {
@@ -58,6 +84,9 @@ afterAll(async () => {
   await standOut.context.close();
   await remove.context.close();
   await reword.context.close();
+  await add.context.close();
+  await change.context.close();
+  await keep.context.close();
 });
 
 describe.skipIf(!hasChromium)("fix init script", () => {
@@ -79,5 +108,23 @@ describe.skipIf(!hasChromium)("fix init script", () => {
     expect(await reword.page.locator("p").textContent()).toBe(
       "Join an a small group matched to your skill level today.",
     );
+  });
+
+  test("add puts the line after every match, once", async () => {
+    await add.page.goto(URL);
+    await add.page.waitForTimeout(50);
+    expect(await add.page.locator("[data-pebble-fix]").allTextContents()).toEqual(["Up to 6 kids", "Up to 6 kids"]);
+  });
+
+  test("change rewrites the element's text", async () => {
+    await change.page.goto(URL);
+    expect(await change.page.locator("#tz-label").textContent()).toBe("Your time zone");
+  });
+
+  test("change on a form field keeps what was typed across page loads", async () => {
+    await keep.page.goto(URL);
+    await keep.page.locator("#name").fill("Sam Rivera");
+    await keep.page.goto(URL);
+    expect(await keep.page.locator("#name").inputValue()).toBe("Sam Rivera");
   });
 });

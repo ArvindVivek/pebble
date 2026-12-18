@@ -5,13 +5,12 @@
  * the capture. index is the order first found, which is the pin number.
  */
 import {
-  TESTABLE_FIX_KINDS,
   type Annotation,
   type Finding,
   type FixKind,
   type Rect,
 } from "@/contracts/run";
-import { rewordTarget } from "@/lib/fix-script";
+import { fixIsTestable } from "@/lib/fix-script";
 
 export interface ProblemReport {
   screenId: string;
@@ -75,12 +74,6 @@ function shortHash(input: string): string {
 }
 
 const MAX_QUOTES = 3;
-
-function fixIsTestable(fix: Finding["fix"], quotes: Finding["quotes"], hasSelector: boolean): boolean {
-  if (!(TESTABLE_FIX_KINDS as readonly string[]).includes(fix.kind)) return false;
-  if (hasSelector) return true;
-  return fix.kind === "reword" && rewordTarget({ fix, quotes }) !== undefined;
-}
 
 function buildAnnotations(p: ProblemReport, index: number): Annotation[] {
   const out: Annotation[] = [];
