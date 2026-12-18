@@ -13,6 +13,8 @@ export const COLUMN_GAP = 96;
 export const ROW_GAP = 28;
 export const FOOTER = 34;
 export const MAX_NODES = 12;
+/** Room around every node so the pins that overhang a node's top-right corner are not clipped by the stage's scroll box. */
+export const MARGIN = 24;
 
 export interface NodeLayout {
   screen: Screen;
@@ -79,8 +81,8 @@ export function layoutMap(
         screen,
         col,
         row,
-        x: col * (nodeWidth + COLUMN_GAP),
-        y: row * (h + ROW_GAP),
+        x: MARGIN + col * (nodeWidth + COLUMN_GAP),
+        y: MARGIN + row * (h + ROW_GAP),
         width: nodeWidth,
         height: h,
       });
@@ -88,8 +90,8 @@ export function layoutMap(
   }
 
   const rows = Math.max(...nodes.map((n) => n.row), 0) + 1;
-  const width = columns * nodeWidth + (columns - 1) * COLUMN_GAP;
-  const height = rows * h + (rows - 1) * ROW_GAP;
+  const width = columns * nodeWidth + (columns - 1) * COLUMN_GAP + 2 * MARGIN;
+  const height = rows * h + (rows - 1) * ROW_GAP + 2 * MARGIN;
   return { nodes, folded, width, height, nodeWidth };
 }
 

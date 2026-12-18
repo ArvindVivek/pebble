@@ -24,7 +24,7 @@ function CroppedCapture({ screen, rect }: { screen: Screen; rect: { x: number; y
         width={cap.width}
         height={cap.height}
         alt=""
-        className="absolute left-0 top-0 origin-top-left"
+        className="absolute left-0 top-0 h-auto max-w-none origin-top-left"
         style={{ transform: `translate(${tx}px, ${ty}px) scale(${k})` }}
         draggable="false"
       />

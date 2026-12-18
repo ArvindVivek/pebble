@@ -135,7 +135,7 @@ export default function PasteScreen() {
           />
         </form>
 
-        <div className="flex flex-wrap items-start justify-center gap-x-5 gap-y-4 pt-2" aria-label="The situations the cast covers">
+        <div className="grid w-full grid-cols-4 items-start justify-items-center gap-y-4 pt-2 sm:grid-cols-8" aria-label="The situations the cast covers">
           {SITUATION_ORDER.map((id, i) => {
             const meta = SITUATIONS[id];
             return (
@@ -152,11 +152,11 @@ export default function PasteScreen() {
                     ? { duration: 0.2 }
                     : { y: { duration: 6, repeat: Infinity, ease: "easeInOut", delay: i * 0.3 }, opacity: { duration: 0.2 } }
                 }
-                className="flex w-14 flex-col items-center gap-1.5"
+                className="flex flex-col items-center gap-1.5"
               >
                 <PebbleAvatar seed={`stone-${id}`} situations={[id]} size={40} />
                 <Tip label="Situation — what limits a tester, such as a phone screen or a slow connection.">
-                  <span className="text-caption text-fg-3">{meta.label}</span>
+                  <span className="whitespace-nowrap text-caption text-fg-3">{meta.label}</span>
                 </Tip>
               </motion.span>
             );
