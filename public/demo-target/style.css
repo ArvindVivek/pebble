@@ -11,7 +11,7 @@ body {
 }
 
 .page {
-  width: 1200px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 0 24px;
 }
@@ -403,3 +403,20 @@ body {
 }
 
 .site-footer a { color: #6b675f; text-decoration: none; margin-left: 18px; }
+
+/* Phones: stack the header, hero and cards so nothing runs off the screen. */
+@media (max-width: 640px) {
+  .page { padding: 0 18px; }
+  .site-header .page { flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 14px; padding-bottom: 14px; }
+  .nav { gap: 18px; flex-wrap: wrap; }
+  .hero { padding: 40px 0 36px; }
+  .hero-grid { flex-direction: column; gap: 28px; }
+  .hero h1 { font-size: 32px; }
+  .hero-art svg { width: 100%; height: auto; }
+  .lesson-card { flex-direction: column; align-items: flex-start; padding: 20px; }
+  .lesson-meta { flex-wrap: wrap; gap: 6px 14px; }
+  .form-card { padding: 20px; }
+  .slots { flex-wrap: wrap; }
+  .card-grid, .plan-grid { flex-direction: column; }
+  .board-wrap svg { width: 100%; height: auto; }
+}
