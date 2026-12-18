@@ -10,10 +10,11 @@ import { SITUATIONS, SITUATION_ORDER } from "@/components/pebble/situations";
 import { Tip } from "@/components/pebble/Tip";
 import type { StartRunResponse } from "@/contracts/run";
 
-function parseUrl(value: string): string | null {
+export function parseUrl(value: string): string | null {
   const raw = value.trim();
   if (!raw) return null;
-  const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw) ? raw : `https://${raw}`;
+  // A scheme needs "://"; otherwise "example.com:8080" looks like one and fails.
+  const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw) ? raw : `https://${raw}`;
   try {
     const url = new URL(withScheme);
     if (!url.hostname) return null;
@@ -111,6 +112,7 @@ export default function PasteScreen() {
               placeholder="https://your-app.com"
               aria-label="Your app's URL"
               aria-invalid={Boolean(error)}
+              aria-describedby={error ? "url-error" : undefined}
               className="nums min-w-0 flex-1 bg-transparent text-body text-fg placeholder:text-fg-3 focus:outline-none disabled:opacity-60"
             />
             <button
@@ -127,6 +129,7 @@ export default function PasteScreen() {
 
           {error && (
             <motion.p
+              id="url-error"
               initial={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               role="alert"
@@ -147,7 +150,11 @@ export default function PasteScreen() {
           />
         </form>
 
-        <div className="grid w-full grid-cols-4 items-start justify-items-center gap-y-4 pt-2 sm:grid-cols-8" aria-label="The situations the cast covers">
+        <div
+          role="group"
+          className="grid w-full grid-cols-4 items-start justify-items-center gap-y-4 pt-2 sm:grid-cols-8"
+          aria-label="The situations the cast covers"
+        >
           {SITUATION_ORDER.map((id, i) => {
             const meta = SITUATIONS[id];
             return (

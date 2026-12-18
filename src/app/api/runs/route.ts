@@ -17,8 +17,10 @@ export const maxDuration = 800;
  * 20: a run is about 50-70 model calls, and judging can bring several people in
  * the same hour; 6 turned real visitors away. The allowance stops, never bills.
  */
-function runsPerHour(): number {
-  const n = Number(process.env.PEBBLE_RUNS_PER_HOUR ?? "20");
+export function runsPerHour(): number {
+  const raw = process.env.PEBBLE_RUNS_PER_HOUR?.trim();
+  if (!raw) return 20; // unset or empty: Number("") would be 0 and block every run
+  const n = Number(raw);
   return Number.isFinite(n) && n >= 0 ? n : 20;
 }
 
