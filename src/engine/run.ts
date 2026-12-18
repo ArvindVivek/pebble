@@ -5,13 +5,20 @@
  * a calm run.failed event.
  */
 import type { RunStats, Tester } from "@/contracts/run";
-import { emit, persistMeta, type RunHandle } from "./store";
+import { emit, flush, persistMeta, type RunHandle } from "./store";
+import { isPgStore, pgStopRequested } from "./pg-store";
 import { runCastingChecks, castWave, OpenError } from "./casting";
 import { runVisit } from "./tester";
 
 export const DEFAULT_MAX_TESTERS = 8;
 // A hard ceiling so a runaway purpose cannot burn a whole afternoon.
 export const HARD_CAP_TESTERS = 40;
+/**
+ * No new wave starts after this much wall time. A hosted invocation may live
+ * 800 s; a wave of four visits has taken well under 4 minutes, so starting the
+ * last wave by 8 minutes leaves room for it to finish and the log to flush.
+ */
+export const WAVE_START_BUDGET_MS = 8 * 60_000;
 
 export function clampMaxTesters(requested: number | undefined): number {
   if (requested === undefined || Number.isNaN(requested)) return DEFAULT_MAX_TESTERS;
@@ -108,6 +115,11 @@ export async function executeRun(handle: RunHandle): Promise<void> {
       // A wave of four runs in parallel: four browsers, four lives at once.
       await Promise.all(testers.map((tester) => runVisit({ handle, tester })));
       persistMeta(handle);
+      if (!handle.stopRequested && isPgStore()) {
+        // Stop may have been pressed on another instance.
+        handle.stopRequested = await pgStopRequested(handle.id).catch(() => false);
+      }
+      const outOfTime = Date.now() - handle.startedAt > WAVE_START_BUDGET_MS;
 
       const newProblems = handle.findings.list.length - problemsBefore;
       const { hiddenEstimate } = chao1(handle.findings.finderCounts());
@@ -120,6 +132,7 @@ export async function executeRun(handle: RunHandle): Promise<void> {
         maxTesters: handle.maxTesters,
         stopRequested: handle.stopRequested,
       });
+      if (reason === null && outOfTime) reason = "Time is up — here is what we found";
     }
 
     handle.finished = true;
@@ -129,5 +142,8 @@ export async function executeRun(handle: RunHandle): Promise<void> {
     console.error(`[pebble] run ${handle.id} failed:`, err);
     handle.failed = true;
     emit(handle, { t: "run.failed", message: calmMessage(err) });
+  } finally {
+    await flush(handle);
+    handle.active = false;
   }
 }

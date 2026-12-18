@@ -1,9 +1,13 @@
 import type { NextRequest } from "next/server";
-import { getRun, subscribe, isEnded, demoEvents } from "@/engine/store";
+import type { RunEvent } from "@/contracts/run";
+import { loadRun, subscribe, isEnded, logEnded, demoEvents, type RunHandle } from "@/engine/store";
+import { isPgStore, pgReadEvents } from "@/engine/pg-store";
 import { streamDemoEvents } from "@/engine/replay";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// A stream lives as long as the run it watches; the browser reconnects after.
+export const maxDuration = 800;
 
 const SSE_HEADERS = {
   "content-type": "text/event-stream",
@@ -13,14 +17,20 @@ const SSE_HEADERS = {
 } as const;
 
 const HEARTBEAT_MS = 15000;
+/** How often a stream on another instance checks the database for new events. */
+const POLL_MS = 700;
+/** A run or fix that has said nothing for this long has died with its instance; end the stream. */
+const IDLE_END_MS = 150_000;
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   if (id === "demo") return demoStream(req);
 
-  const handle = getRun(id);
+  const handle = await loadRun(id);
   if (!handle) return Response.json({ error: "Run not found" }, { status: 404 });
+  // The run is going on in another instance: follow it through the database.
+  if (isPgStore() && !handle.active && !isEnded(handle)) return pollStream(req, handle);
 
   const encoder = new TextEncoder();
   let closed = false;
@@ -66,6 +76,56 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     },
     cancel() {
       closed = true;
+    },
+  });
+  return new Response(stream, { headers: SSE_HEADERS });
+}
+
+function pollStream(req: NextRequest, handle: RunHandle): Response {
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let closed = false;
+      req.signal.addEventListener("abort", () => {
+        closed = true;
+      });
+      const send = (chunk: string) => {
+        if (closed) return;
+        try {
+          controller.enqueue(encoder.encode(chunk));
+        } catch {
+          closed = true;
+        }
+      };
+      const seen: RunEvent[] = [...handle.events];
+      for (const ev of seen) send(`data: ${JSON.stringify(ev)}\n\n`);
+      let lastNews = Date.now();
+      let lastPing = Date.now();
+      try {
+        while (!closed && !logEnded(seen) && Date.now() - lastNews < IDLE_END_MS) {
+          await new Promise((r) => setTimeout(r, POLL_MS));
+          const fresh = await pgReadEvents(handle.id, seen.length);
+          for (const ev of fresh) {
+            seen.push(ev);
+            send(`data: ${JSON.stringify(ev)}\n\n`);
+          }
+          if (fresh.length > 0) lastNews = Date.now();
+          if (Date.now() - lastPing > HEARTBEAT_MS) {
+            send(": ping\n\n");
+            lastPing = Date.now();
+          }
+        }
+        send("event: end\ndata: {}\n\n");
+      } catch (err) {
+        console.error(`[pebble] event poll for run ${handle.id} failed:`, err);
+      } finally {
+        closed = true;
+        try {
+          controller.close();
+        } catch {
+          // already closed
+        }
+      }
     },
   });
   return new Response(stream, { headers: SSE_HEADERS });

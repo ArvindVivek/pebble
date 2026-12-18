@@ -1,9 +1,10 @@
 /**
- * The run registry. Every event is appended to .data/runs/<runId>/events.jsonl
- * and fanned out to live SSE subscribers. Captures are saved under captures/.
- * A run can be re-read from disk after a server restart: events come from the
- * log, and meta.json carries what the log cannot express (full screen URLs,
- * needed to open a screen for a fix).
+ * The run registry. Every event is appended to the run's log and fanned out to
+ * live SSE subscribers. Locally the log is .data/runs/<runId>/events.jsonl with
+ * captures under captures/; on a hosted deployment it is Postgres (pg-store.ts),
+ * so any instance can rebuild and stream a run. Either way a run can be re-read
+ * later: events come from the log, and meta carries what the log cannot express
+ * (full screen URLs, needed to open a screen for a fix).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -12,6 +13,17 @@ import type { Page } from "playwright";
 import type { Capture, Outcome, RunEvent, Screen, Tester } from "@/contracts/run";
 import { Findings } from "./findings";
 import { capture, VIEWPORTS } from "./browser";
+import {
+  isPgStore,
+  pgAppendEvent,
+  pgReadEvents,
+  pgPutCapture,
+  pgGetCapture,
+  pgPutMeta,
+  pgGetMeta,
+  pgRequestStop,
+  pgRegisterRun,
+} from "./pg-store";
 
 const DATA_DIR = path.join(process.cwd(), ".data", "runs");
 export const DEMO_DIR = path.join(process.cwd(), "fixtures", "runs", "demo");
@@ -46,6 +58,12 @@ export interface RunHandle {
   findings: Findings;
   testers: Map<string, Tester>;
   testerOutcomes: Map<string, Outcome>;
+  /** True while this process is running the run or a fix on it; only then is the in-memory handle current. */
+  active: boolean;
+  /** Ordered chain of pending database writes (Postgres store only). */
+  writes: Promise<void>;
+  /** Captures taken by this process, served from memory before the database has them. */
+  captures: Map<string, Buffer>;
 }
 
 const runs = new Map<string, RunHandle>();
@@ -60,8 +78,9 @@ export function newRunId(): string {
 
 export function createRun(appUrl: string, purpose: string | undefined, maxTesters: number): RunHandle {
   const id = newRunId();
-  const dir = path.join(DATA_DIR, id);
-  ensureDir(path.join(dir, "captures"));
+  const pg = isPgStore();
+  const dir = pg ? "" : path.join(DATA_DIR, id);
+  if (!pg) ensureDir(path.join(dir, "captures"));
   const handle: RunHandle = {
     id,
     dir,
@@ -81,9 +100,53 @@ export function createRun(appUrl: string, purpose: string | undefined, maxTester
     findings: new Findings(),
     testers: new Map(),
     testerOutcomes: new Map(),
+    active: true,
+    writes: Promise.resolve(),
+    captures: new Map(),
   };
   runs.set(id, handle);
+  if (pg) queueWrite(handle, () => pgRegisterRun(id));
   return handle;
+}
+
+/** Append a database write to the handle's ordered chain; failures are logged, never thrown. */
+function queueWrite(handle: RunHandle, fn: () => Promise<void>): void {
+  handle.writes = handle.writes.then(fn).catch((err) => {
+    console.error(`[pebble] write for run ${handle.id} failed:`, err);
+  });
+}
+
+/** Wait until every queued write for this run has landed. */
+export function flush(handle: RunHandle): Promise<void> {
+  return handle.writes;
+}
+
+/**
+ * The current state of a run, for a request that may land on any instance.
+ * An in-memory handle is trusted only while this process is running it;
+ * otherwise the run is rebuilt from the store so fixes made elsewhere show.
+ */
+export async function loadRun(id: string): Promise<RunHandle | undefined> {
+  const live = runs.get(id);
+  if (live && (live.active || !isPgStore())) return live;
+  if (!isPgStore()) return getRun(id);
+  const events = await pgReadEvents(id);
+  if (events.length === 0) return undefined;
+  const meta = await pgGetMeta<MetaFile>(id);
+  const handle = rebuildHandle(id, "", events, meta);
+  runs.set(id, handle);
+  return handle;
+}
+
+/** Ask a run to stop at the end of its current wave, wherever it is running. */
+export async function requestStop(id: string): Promise<boolean> {
+  const live = runs.get(id);
+  if (live) live.stopRequested = true;
+  if (isPgStore()) {
+    await pgRequestStop(id);
+    return true;
+  }
+  return Boolean(live) || hasRun(id);
 }
 
 export function getRun(id: string): RunHandle | undefined {
@@ -101,6 +164,18 @@ export function hasRun(id: string): boolean {
 /** True when the event stream for this run can be closed (run over, no fix running). */
 export function isEnded(handle: RunHandle): boolean {
   return (handle.finished || handle.failed) && !handle.fixRunning;
+}
+
+/** True once a log shows the run over and every fix it started settled. */
+export function logEnded(events: RunEvent[]): boolean {
+  let over = false;
+  let fixes = 0;
+  for (const ev of events) {
+    if (ev.t === "run.finished" || ev.t === "run.failed") over = true;
+    else if (ev.t === "fix.applying") fixes += 1;
+    else if (ev.t === "fix.verdict" || ev.t === "fix.failed") fixes -= 1;
+  }
+  return over && fixes <= 0;
 }
 
 /** Screen identity: a hash of origin plus path. Query and hash do not make a new screen. */
@@ -178,8 +253,10 @@ export async function noteScreen(
 
 export function emit(handle: RunHandle, ev: EmittedEvent): RunEvent {
   const full = { ...ev, at: Date.now() - handle.startedAt } as RunEvent;
+  const seq = handle.events.length;
   handle.events.push(full);
-  fs.appendFileSync(path.join(handle.dir, "events.jsonl"), JSON.stringify(full) + "\n");
+  if (isPgStore()) queueWrite(handle, () => pgAppendEvent(handle.id, seq, full));
+  else fs.appendFileSync(path.join(handle.dir, "events.jsonl"), JSON.stringify(full) + "\n");
   for (const sub of handle.subscribers) sub(full);
   return full;
 }
@@ -190,7 +267,7 @@ export function subscribe(handle: RunHandle, fn: (ev: RunEvent) => void): () => 
 }
 
 export function captureUrl(runId: string, name: string): string {
-  return `/api/runs/${runId}/captures/${name}`;
+  return `/api/runs/${runId}/captures/${name}.png`; // the captures route serves only *.png names
 }
 
 export function saveCapture(
@@ -201,7 +278,13 @@ export function saveCapture(
   height: number,
   device: "desktop" | "phone",
 ): Capture {
-  fs.writeFileSync(path.join(handle.dir, "captures", `${name}.png`), png);
+  if (isPgStore()) {
+    // Written before any later event that names it, so a reader on another instance never sees a dangling capture.
+    handle.captures.set(name, png);
+    queueWrite(handle, () => pgPutCapture(handle.id, name, png));
+  } else {
+    fs.writeFileSync(path.join(handle.dir, "captures", `${name}.png`), png);
+  }
   // The PNG is taken at deviceScaleFactor 2; we serve the same file for src and
   // src2x rather than resampling, so both point at the crisp image.
   const src = captureUrl(handle.id, name);
@@ -212,6 +295,17 @@ export function capturePath(runId: string, name: string): string | undefined {
   const base = runId === "demo" ? DEMO_DIR : path.join(DATA_DIR, runId);
   const file = path.join(base, "captures", `${name}.png`);
   return fs.existsSync(file) ? file : undefined;
+}
+
+/** A capture's PNG bytes from wherever it lives: the demo fixture, this process, the database, or disk. */
+export async function readCapture(runId: string, name: string): Promise<Buffer | undefined> {
+  if (runId !== "demo") {
+    const cached = runs.get(runId)?.captures.get(name);
+    if (cached) return cached;
+    if (isPgStore()) return pgGetCapture(runId, name);
+  }
+  const file = capturePath(runId, name);
+  return file ? fs.readFileSync(file) : undefined;
 }
 
 interface MetaFile {
@@ -230,7 +324,8 @@ function writeMeta(handle: RunHandle): void {
     screenUrls: Object.fromEntries([...handle.screens.entries()].map(([id, s]) => [id, s.url])),
     testerOutcomes: Object.fromEntries(handle.testerOutcomes),
   };
-  fs.writeFileSync(path.join(handle.dir, "meta.json"), JSON.stringify(meta, null, 2));
+  if (isPgStore()) queueWrite(handle, () => pgPutMeta(handle.id, meta));
+  else fs.writeFileSync(path.join(handle.dir, "meta.json"), JSON.stringify(meta, null, 2));
 }
 
 /** Persist what a later fix needs; called at wave boundaries and at run end. */
@@ -263,7 +358,17 @@ function loadRunFromDisk(id: string): RunHandle | undefined {
   if (!fs.existsSync(logFile)) return undefined;
   const events = readEventsFile(logFile);
   if (events.length === 0) return undefined;
+  let meta: MetaFile | undefined;
+  try {
+    meta = JSON.parse(fs.readFileSync(path.join(dir, "meta.json"), "utf8")) as MetaFile;
+  } catch {
+    // meta.json is optional for viewing; fixes just will not find screen URLs.
+  }
+  return rebuildHandle(id, dir, events, meta);
+}
 
+/** Rebuild a run handle from its event log and meta, wherever they were stored. */
+function rebuildHandle(id: string, dir: string, events: RunEvent[], meta: MetaFile | undefined): RunHandle {
   const handle: RunHandle = {
     id,
     dir,
@@ -282,11 +387,15 @@ function loadRunFromDisk(id: string): RunHandle | undefined {
     findings: new Findings(),
     testers: new Map(),
     testerOutcomes: new Map(),
+    active: false,
+    writes: Promise.resolve(),
+    captures: new Map(),
   };
 
   const screenUrls: Record<string, string> = {};
-  try {
-    const meta = JSON.parse(fs.readFileSync(path.join(dir, "meta.json"), "utf8")) as MetaFile;
+  let fixesStarted = 0;
+  let fixesEnded = 0;
+  if (meta) {
     handle.appUrl = meta.appUrl;
     handle.purpose = meta.purpose;
     handle.maxTesters = meta.maxTesters;
@@ -294,8 +403,6 @@ function loadRunFromDisk(id: string): RunHandle | undefined {
     for (const [testerId, outcome] of Object.entries(meta.testerOutcomes)) {
       handle.testerOutcomes.set(testerId, outcome);
     }
-  } catch {
-    // meta.json is optional for viewing; fixes just will not find screen URLs.
   }
 
   for (const ev of events) {
@@ -338,8 +445,17 @@ function loadRunFromDisk(id: string): RunHandle | undefined {
       case "run.failed":
         handle.failed = true;
         break;
+      case "fix.applying":
+        fixesStarted += 1;
+        break;
+      case "fix.verdict":
+      case "fix.failed":
+        fixesEnded += 1;
+        break;
     }
   }
+  // A fix still under way in another process; cleared once its verdict lands.
+  handle.fixRunning = fixesStarted > fixesEnded;
   return handle;
 }
 

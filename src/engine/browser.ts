@@ -19,11 +19,34 @@ export const VIEWPORTS = {
 
 let browserPromise: Promise<Browser> | null = null;
 
-export function getBrowser(): Promise<Browser> {
-  browserPromise ??= chromium.launch().catch((err) => {
-    browserPromise = null; // a failed launch should not poison later attempts
-    throw err;
+/**
+ * Locally, Playwright's own Chromium. On Vercel (Amazon Linux, no browser
+ * installed) a serverless Chromium build ships inside the function and is
+ * unpacked to /tmp on first launch.
+ */
+async function launch(): Promise<Browser> {
+  if (process.env.VERCEL !== "1") return chromium.launch();
+  const { default: serverless } = await import("@sparticuz/chromium");
+  return chromium.launch({
+    executablePath: await serverless.executablePath(),
+    args: serverless.args,
+    headless: true,
   });
+}
+
+export function getBrowser(): Promise<Browser> {
+  browserPromise ??= launch()
+    .then((browser) => {
+      // A crashed or killed browser must not be handed out again.
+      browser.on("disconnected", () => {
+        browserPromise = null;
+      });
+      return browser;
+    })
+    .catch((err) => {
+      browserPromise = null; // a failed launch should not poison later attempts
+      throw err;
+    });
   return browserPromise;
 }
 

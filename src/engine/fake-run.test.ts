@@ -141,7 +141,7 @@ describe("a whole fake-mode run", () => {
     expect(frames.length).toBeGreaterThanOrEqual(24); // 8 testers, 3 steps each
     for (const e of frames) {
       if (e.t !== "tester.frame") continue;
-      expect(e.capture.src.startsWith(`/api/runs/${handle.id}/captures/`)).toBe(true);
+      expect(e.capture.src).toMatch(new RegExp(`^/api/runs/${handle.id}/captures/[a-z0-9-]+\\.png$`));
       expect(e.capture.src2x).toBe(e.capture.src);
       expect(e.capture.width).toBeGreaterThan(0);
       expect(typeof e.thought).toBe("string");

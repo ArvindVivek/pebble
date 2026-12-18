@@ -1,5 +1,4 @@
-import fs from "node:fs";
-import { capturePath } from "@/engine/store";
+import { readCapture } from "@/engine/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,9 +11,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!NAME_PATTERN.test(file)) {
     return Response.json({ error: "Not a capture name" }, { status: 404 });
   }
-  const path = capturePath(id, file.replace(/\.png$/, ""));
-  if (!path) return Response.json({ error: "Capture not found" }, { status: 404 });
-  const png = fs.readFileSync(path);
+  const png = await readCapture(id, file.replace(/\.png$/, ""));
+  if (!png) return Response.json({ error: "Capture not found" }, { status: 404 });
   return new Response(new Uint8Array(png), {
     headers: {
       "content-type": "image/png",

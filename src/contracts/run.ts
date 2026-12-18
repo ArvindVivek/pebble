@@ -3,7 +3,7 @@
  * both build against this file. Builders never change it; a needed change is reported instead.
  *
  * A run is an append-only log of RunEvents. The server writes every event to
- * .data/runs/<runId>/events.jsonl and streams the same events over SSE. The UI rebuilds all of
+ * .data/runs/<runId>/events.jsonl (Postgres when hosted) and streams the same events over SSE. The UI rebuilds all of
  * its state with reduceRun(events), so a live run, a reload and a recorded replay look identical.
  */
 
