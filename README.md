@@ -50,6 +50,10 @@ Then start the development server with `npm run dev` and open the printed addres
 
 Planning research and the build waves ran as Claude Code jobs routed through Fireworks Nexus (model `auto`), each starting from a written brief, with every job's model, time, and pass usage logged. The main engine and UI waves landed on `glm-5p3`, and later fixes on `deepseek-v4p1-flash-1214-ultrafast`, typically in 8 to 20 seconds each. The running app also calls Nexus for every tester step.
 
+Claude Code on a regular Claude plan, outside Nexus, did the planning, reviewed the work and wrote the rest of the code, including the final before and after screen.
+
+For the recorded demo, the highlighted spots and the wording of the fixes were chosen by hand. The second visits were real: the same AI testers went back to each fixed page, and the demo replays what they reported.
+
 ## License
 
 Pebble is released under the MIT License; see [LICENSE.md](LICENSE.md).
