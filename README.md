@@ -2,7 +2,7 @@
 
 Pebble casts AI testers for your website, in waves, and each one opens it in a real browser and tries to use it the way a person would. It draws each visit on a map of screens, turns what went wrong into problem cards in the tester's own words, and then helps you try a fix and see whether the same testers still hit the problem.
 
-You can try it at [pebble-ashen-zeta.vercel.app](https://pebble-ashen-zeta.vercel.app); pressing **Try demo** replays one real recorded run, about 40 seconds long, against Knight School, a small demo site with planted problems served at `/demo-target/`.
+You can try it at [pebble-ashen-zeta.vercel.app](https://pebble-ashen-zeta.vercel.app); the **chess-lessons demo** link replays one real recorded run, about 40 seconds long, against Knight School, a small demo site with planted problems served at `/demo-target/`.
 
 ## How it works
 
